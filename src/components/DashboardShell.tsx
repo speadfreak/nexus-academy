@@ -1,3 +1,22 @@
+// ═══════════════════════════════════════════════════════════════════════
+// DashboardShell — MERIDIAN app shell (frontend-rebuild)
+//
+// The app's interaction model, rebuilt:
+//   • Desktop (xl+): floating collapsible sidebar (unchanged behaviors:
+//     ⌘B toggle, persisted, tooltips, premium/admin gating, AccountSheet).
+//   • Desktop + mobile: ⌘K / Ctrl-K COMMAND PALETTE for instant navigation.
+//   • Mobile: compact glass header + NATIVE-APP BOTTOM TAB BAR
+//     (Home · Tutor · Exams · Squads · More-sheet) with safe-area insets,
+//     replacing the "squeezed desktop page" feel. The full drawer remains
+//     reachable via the More sheet and the learnyx:open-nav event channel.
+//
+// PRESERVED VERBATIM BEHAVIORS: immersive mode contract (Tutor), keyboard
+// viewport publishing, single subscriptions.touch heartbeat per load,
+// NotificationBell event-isolation, MusicPlayer, InstallPrompt on
+// /dashboard only, footer developer credit, prefetchRoute on intent,
+// ⌘B sidebar collapse, Escape/backdrop/scroll-lock on overlays.
+// ═══════════════════════════════════════════════════════════════════════
+
 import { api } from "@/convex/_generated/api";
 import { useAppBootstrap } from "@/components/AppBootstrap";
 import { useMutation, useQuery } from "convex/react";
@@ -27,6 +46,12 @@ import {
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
+  Command as CommandIcon,
+  Moon,
+  Sun,
+  Home,
+  MoreHorizontal,
+  Search,
 } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
 import { AccountSheet } from "@/components/AccountSheet";
@@ -39,8 +64,18 @@ import { localDateKey } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
+import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import { MusicPlayer } from "@/components/music-player";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { AnimatePresence, motion } from "framer-motion";
@@ -54,9 +89,9 @@ const EXPANDED_W = "15rem";
 /**
  * DashboardShell props.
  * `immersive` — full-viewport app mode (used by the Tutor study room):
- * the outer page never scrolls, the footer is hidden, and the page content
- * area becomes a fixed-height flex region the child can fill exactly.
- * Other pages keep the classic scrolling shell.
+ * the outer page never scrolls, the footer + bottom tabs are hidden, and
+ * the page content area becomes a fixed-height flex region the child can
+ * fill exactly. Other pages keep the classic scrolling shell + tab bar.
  */
 export function DashboardShell({
   children,
@@ -76,10 +111,13 @@ export function DashboardShell({
   const touch = useMutation(api.subscriptions.touch);
   const navigate = useNavigate();
   const location = useLocation();
+  const { theme, toggleTheme } = useTheme();
   // i18n — `t` for translating nav labels. Namespaced under "dashboard"
   // (which contains nav.* keys). Falls back to "common" for missing keys.
   const { t } = useTranslation(["dashboard", "common"]);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(SIDEBAR_KEY) === "true"; } catch { return false; }
   });
@@ -92,7 +130,19 @@ export function DashboardShell({
     });
   }, []);
 
-  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+  useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [location.pathname]);
+
+  // ── Command palette (⌘K / Ctrl-K) ────────────────────────────────────
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, []);
 
   // MOBILE 3.0 — the Tutor study room replaces the shell's mobile header with
   // its own compact app header, so it asks for the global navigation drawer
@@ -119,9 +169,10 @@ export function DashboardShell({
   }, [toggleCollapsed]);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    const locked = mobileOpen || moreOpen;
+    document.body.style.overflow = locked ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
-  }, [mobileOpen]);
+  }, [mobileOpen, moreOpen]);
 
   const touchedRef = useRef(false);
   useEffect(() => {
@@ -130,7 +181,13 @@ export function DashboardShell({
     void touch({ localDate: localDateKey() }).catch(() => {});
   }, [touch]);
 
-  const handleSignOut = async () => { await signOut(); navigate("/"); };
+  const handleSignOut = async () => {
+    setPaletteOpen(false);
+    setMobileOpen(false);
+    setMoreOpen(false);
+    await signOut();
+    navigate("/");
+  };
 
   const navItems: {
     to: string;
@@ -230,7 +287,7 @@ export function DashboardShell({
       <Link
         key={item.to}
         to={item.to}
-        onClick={() => setMobileOpen(false)}
+        onClick={() => { setMobileOpen(false); setMoreOpen(false); }}
         onTouchStart={() => prefetchRoute(item.to)}
         aria-current={active ? "page" : undefined}
         className={cn(
@@ -245,6 +302,14 @@ export function DashboardShell({
       </Link>
     );
   };
+
+  // ── Mobile bottom tabs — the native-app interaction model ────────────
+  const tabs: { to: string; label: string; icon: typeof Home; exact?: boolean }[] = [
+    { to: "/dashboard", label: t("dashboard:nav.library", { defaultValue: "Library" }), icon: Home, exact: true },
+    { to: "/tutor", label: t("dashboard:nav.tutor", { defaultValue: "Tutor" }), icon: MessageSquareText },
+    { to: "/exam-prep", label: t("dashboard:nav.examPrep", { defaultValue: "Exams" }), icon: ClipboardCheck },
+    { to: "/groups", label: t("dashboard:nav.groups", { defaultValue: "Squads" }), icon: Users },
+  ];
 
   return (
     <div
@@ -314,6 +379,27 @@ export function DashboardShell({
 
           <div className={cn("mx-3 my-2 h-px bg-white/[0.06] transition-all duration-300", collapsed && "mx-1.5")} />
 
+          {/* Command palette trigger — desktop quick-nav */}
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className={cn(
+              "interactive-press mb-1 flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-amber-400/30 hover:text-foreground",
+              collapsed && "justify-center px-0",
+            )}
+            aria-label="Open command palette (Ctrl+K)"
+          >
+            <Search className="size-3.5 shrink-0" />
+            {!collapsed && (
+              <>
+                <span className="truncate">{t("dashboard:nav.search", { defaultValue: "Quick find…" })}</span>
+                <kbd className="ml-auto hidden rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[9px] font-bold text-muted-foreground sm:inline">
+                  ⌘K
+                </kbd>
+              </>
+            )}
+          </button>
+
           {/* Main navigation */}
           <nav
             aria-label="Student navigation"
@@ -377,10 +463,7 @@ export function DashboardShell({
             })()}
 
             {/* Profile card — opens the AccountSheet (slide-up menu with
-                Settings, Help, Appearance, Language, Log out). The
-                account sheet handles all the account-related quick actions
-                in a polished, cinematic slide-up consistent with the
-                app's premium dark/gold design. */}
+                Settings, Help, Appearance, Language, Log out). */}
             <AccountSheet initials={initials}>
               <button
                 type="button"
@@ -451,6 +534,15 @@ export function DashboardShell({
           </Link>
           <div className="flex items-center gap-1">
             <NotificationBell />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search (Ctrl+K)"
+              className="size-10 min-h-10 min-w-10 text-muted-foreground"
+            >
+              <Search className="size-4" />
+            </Button>
             <Button variant="ghost" size="icon" onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen} aria-label={mobileOpen ? "Close navigation" : "Open navigation"} className="size-10 min-h-10 min-w-10 text-muted-foreground">
               {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
             </Button>
@@ -461,7 +553,7 @@ export function DashboardShell({
         <main
           className={cn(
             "student-page-frame min-w-0 flex-1",
-            immersive ? "min-h-0" : "pb-20 sm:pb-28",
+            immersive ? "min-h-0" : "pb-24 sm:pb-6 xl:pb-0",
           )}
           data-page={location.pathname.replace(/^\//, "").split("/")[0] || "dashboard"}
         >
@@ -469,7 +561,7 @@ export function DashboardShell({
         </main>
 
         {!immersive && (
-          <footer className="mt-auto pb-3 pt-2">
+          <footer className="mt-auto hidden pb-3 pt-2 xl:block">
             <div className="footer-gradient-line mx-auto max-w-xs rounded-full" />
             <div className="footer-dots relative flex flex-col items-center gap-1.5 pt-3">
               <div className="flex items-center gap-2">
@@ -484,7 +576,127 @@ export function DashboardShell({
         )}
       </div>
 
-      {/* Mobile drawer overlay */}
+      {/* ── Mobile bottom tab bar — native-app navigation ───────────────
+          Thumb-first, 44px+ targets, safe-area aware. Hidden in immersive
+          mode (the Tutor room owns the viewport; its composer + the
+          learnyx:open-nav drawer cover navigation there). */}
+      {!immersive && createPortal(
+        <nav
+          aria-label="Primary"
+          className="fixed inset-x-0 bottom-0 z-[9020] xl:hidden"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <div className="mx-2 mb-2 flex items-stretch justify-around gap-0.5 rounded-2xl border border-white/10 bg-background/85 px-1.5 py-1.5 shadow-[0_8px_40px_-12px_rgb(0_0_0/0.5)] backdrop-blur-2xl">
+            {tabs.map((tab) => {
+              const active = tab.exact
+                ? location.pathname === tab.to || location.pathname === "/library"
+                : location.pathname.startsWith(tab.to);
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  onTouchStart={() => prefetchRoute(tab.to)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "interactive-press relative flex min-h-[3.25rem] min-w-[3.25rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1",
+                    active ? "text-amber-300" : "text-muted-foreground",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="tab-pill"
+                      className="absolute inset-0 rounded-xl bg-amber-400/10 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.15)]"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <tab.icon className="relative size-5" aria-hidden />
+                  <span className="relative text-[10px] font-bold tracking-wide">{tab.label}</span>
+                </Link>
+              );
+            })}
+            {/* More — opens the bottom sheet with the full nav */}
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              aria-expanded={moreOpen}
+              aria-label="More pages"
+              className={cn(
+                "interactive-press relative flex min-h-[3.25rem] min-w-[3.25rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1",
+                moreOpen ? "text-amber-300" : "text-muted-foreground",
+              )}
+            >
+              <MoreHorizontal className="size-5" aria-hidden />
+              <span className="text-[10px] font-bold tracking-wide">More</span>
+            </button>
+          </div>
+        </nav>,
+        document.body,
+      )}
+
+      {/* More — bottom sheet (native-app style, slides from the bottom) */}
+      {createPortal(
+        <AnimatePresence>
+          {moreOpen && (
+            <>
+              <motion.div
+                key="more-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-[9988] bg-black/60 backdrop-blur-sm xl:hidden"
+                onClick={() => setMoreOpen(false)}
+                aria-hidden="true"
+              />
+              <motion.div
+                key="more-sheet"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 380, damping: 38 }}
+                className="fixed inset-x-0 bottom-0 z-[9989] max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t border-white/10 bg-background/[0.98] pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-xl xl:hidden"
+                data-scroll-contain
+                role="dialog"
+                aria-label="All pages"
+              >
+                <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/20" aria-hidden />
+                <div className="flex items-center justify-between px-5 pb-1">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    {t("dashboard:nav.allPages", { defaultValue: "All pages" })}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen(false)}
+                    aria-label="Close"
+                    className="interactive-press inline-flex size-8 items-center justify-center rounded-full border border-white/10 text-muted-foreground"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                <nav aria-label="All navigation" className="grid gap-1 px-3 pb-2">
+                  {navItems.map(renderMobileNavLink)}
+                  <div className="my-1 h-px bg-white/[0.06]" />
+                  <button
+                    type="button"
+                    onClick={() => { setMoreOpen(false); toggleTheme(); }}
+                    className="interactive-press flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                  >
+                    {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                    {theme === "dark" ? "Light mode" : "Dark mode"}
+                  </button>
+                  <Button variant="ghost" onClick={() => { void handleSignOut(); }} className="justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground">
+                    <LogOut className="size-4" /> Sign out
+                  </Button>
+                </nav>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+
+      {/* Desktop navigation drawer (kept for the learnyx:open-nav channel
+          + hamburger parity; xl:hidden so desktop uses the sidebar) */}
       {createPortal(
         <AnimatePresence>
           {mobileOpen && (
@@ -510,6 +722,51 @@ export function DashboardShell({
         </AnimatePresence>,
         document.body,
       )}
+
+      {/* ── Command palette (⌘K / Ctrl-K) ──────────────────────────── */}
+      <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen}>
+        <CommandInput placeholder={t("dashboard:nav.search", { defaultValue: "Search pages and actions…" })} />
+        <CommandList>
+          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandGroup heading="Navigate">
+            {navItems.map((item) => (
+              <CommandItem
+                key={item.to}
+                value={`${item.label} ${item.to}`}
+                onSelect={() => {
+                  setPaletteOpen(false);
+                  prefetchRoute(item.to);
+                  navigate(item.to);
+                }}
+              >
+                <item.icon className="size-4 text-muted-foreground" />
+                {item.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Actions">
+            <CommandItem
+              value="toggle theme appearance dark light"
+              onSelect={() => { toggleTheme(); setPaletteOpen(false); }}
+            >
+              {theme === "dark" ? <Sun className="size-4 text-muted-foreground" /> : <Moon className="size-4 text-muted-foreground" />}
+              {theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            </CommandItem>
+            <CommandItem
+              value="sign out logout"
+              onSelect={() => { void handleSignOut(); }}
+            >
+              <LogOut className="size-4 text-muted-foreground" />
+              Sign out
+            </CommandItem>
+          </CommandGroup>
+          <div className="border-t border-border/60 px-3 py-2 text-[10px] text-muted-foreground/60">
+            <CommandIcon className="mr-1 inline size-3" aria-hidden />
+            Learnyx Command Palette — every page is one keystroke away.
+          </div>
+        </CommandList>
+      </CommandDialog>
 
       <MusicPlayer />
 
