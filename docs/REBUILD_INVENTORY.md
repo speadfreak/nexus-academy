@@ -84,3 +84,39 @@ Content library (textbooks/past exams/worksheets, grade/stream/subject browse) �
 - Legal copy: Terms (JJ ownership + not-affiliated-with-MoE clause), Privacy, 48-hour refund promise, honest-pricing copy.
 - Credits: "Developed by Joseph James" — Landing footer signature, Landing founder quote (JJ), DashboardShell footer, About page, ToS line, en/pages.json founder keys.
 - Fonts: Manrope (body) + JetBrains Mono (mono) — display font changes to Fraunces in rebuild; **Noto Sans Ethiopic added** for Ge'ez script quality.
+
+## 6. Round 2 outcome (page-by-page status)
+
+Every legacy page file has been DELETED except the ones marked "kept":
+
+| Page | Status |
+|---|---|
+| Landing, marketing nav/footer | rebuilt (Round 1) |
+| /dashboard | **rebuilt** → features/dashboard/DashboardHome.tsx |
+| /library | **rebuilt** (split from Dashboard) → features/library/LibraryBrowser.tsx |
+| /read/:contentId | **chrome rebuilt, core kept** (pages/Reader.tsx restyled in place; PdfStage pipeline untouched) |
+| /tutor | **rebuilt** → features/tutor/TutorRoom.tsx |
+| /notes | **rebuilt** → features/notes/NotesWorkspace.tsx |
+| /exam-prep | **rebuilt** → features/exams/ExamPrepHub.tsx |
+| /exam-prep/digital/:contentId | **rebuilt chrome, engine kept** → features/exams/DigitalExamPlayer.tsx |
+| /mock-exam (legacy engine) | **rebuilt chrome, engine kept** → features/exams/MockExamRoom.tsx |
+| /mock-exam (MATRIC OS) | **kept-logic** (MatricExam.tsx untouched — flag-gated engine) |
+| /aptitude-hub | **rebuilt** → features/exams/AptitudeHubMap.tsx (brain-map geometry verbatim) |
+| /flashcards, /study-cards | **rebuilt** → features/exams/FlashcardsLab.tsx, StudyCardsDesk.tsx |
+| /mistakes, /mistakes/practice/:id | **rebuilt** → features/exams/MistakeLab.tsx, MistakePracticeRunner.tsx |
+| /plans | **rebuilt** → features/exams/StudyPlansDesk.tsx |
+| /groups, /rooms/:roomId | **rebuilt** → features/community/SquadsHub.tsx, SquadRoom.tsx (LiveKit wiring verbatim) |
+| /todos, /focus, /calendar, /notifications | **rebuilt** → features/personal/* |
+| /upgrade | **rebuilt** → features/personal/UpgradeDesk.tsx (TeleBirr payloads byte-identical) |
+| /settings | **rebuilt** → features/personal/SettingsDesk.tsx |
+| /achievements, /journey | **rebuilt** → features/personal/* |
+| /coverage | **rebuilt** (public, editorial matrix) |
+| /privacy, /terms | **chrome restyled, legal text byte-identical** |
+| 404 | **rebuilt** |
+| /pricing /about /faq /contact /tools /for-* /school-setup | **upgraded in place** |
+| /admin | **rebuilt shell** → features/admin/AdminConsole.tsx (8 rebuilt sections + 9 reused legacy sections; all gates intact) |
+| /school-admin | **rebuilt** → features/admin/SchoolDirectorConsole.tsx (aggregate-only privacy verbatim) |
+| /admin/content-upload | **kept** (redirect stub) |
+| /partner/:token | **restyle in place** (contract identical) |
+| /:code (AffiliateRedirect) | **kept-logic** (load-bearing; zero changes) |
+| /auth | auth backdrop rebranded (Round 1); flow untouched |
