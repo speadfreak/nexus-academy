@@ -10,5 +10,50 @@
   "emptySubtitle": "Add your first study task above — keep it specific so it's easy to tick off and track your progress.",
   "clearCompleted": "Clear completed",
   "allDone": "All caught up — nothing left to do today.",
-  "noSubject": "No subject"
+  "noSubject": "No subject",
+  "aria": {
+    "markNotDone": "Mark as not done",
+    "markDone": "Mark as done",
+    "delete": "Delete todo",
+    "dueDate": "Due date"
+  },
+  "priority": {
+    "title": "Priority: {{priority}} — click to cycle",
+    "aria": "Cycle priority, currently {{priority}}",
+    "groupAria": "Priority"
+  },
+  "section": {
+    "overdue": "Overdue",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "someday": "No due date",
+    "done": "Completed"
+  },
+  "lede": "Small, specific promises to your future self — sort the day, tick things off, keep the streak honest.",
+  "stats": {
+    "open": "Open",
+    "openSub": "waiting on you",
+    "overdue": "Overdue",
+    "overdueSub": "clear these first",
+    "noneOverdue": "nothing past due",
+    "done": "Done",
+    "doneSub": "completed tasks"
+  },
+  "filter": {
+    "all": "All",
+    "open": "Open",
+    "done": "Done",
+    "overdueShort": "overdue"
+  },
+  "doneHidden": "{{count}} completed {{plural}} tucked away — tap to review.",
+  "task": "task",
+  "tasks": "tasks",
+  "allDoneTitle": "All caught up",
+  "allDoneBody": "{{count}} task(s) completed — nice work.",
+  "due": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "overdue": "{{days}}d overdue",
+    "inDays": "in {{days}}d"
+  }
 }

@@ -1,13 +1,86 @@
 {
   "eyebrow": "calendar",
-  "title": "Calendar",
+  "title": {
+    "command": "Student",
+    "accent": "Command Center"
+  },
   "subtitle": "Your study plan, exam dates, and reminders in one place.",
   "today": "Today",
-  "week": "Week",
+  "week": {
+    "title": "This week",
+    "sub": "{{sessions}} study · {{exams}} exam(s) · {{total}} events"
+  },
   "month": "Month",
   "addEvent": "Add event",
   "noEvents": "No events this month.",
   "examDates": "Exam dates",
   "studySessions": "Study sessions",
-  "reminders": "Reminders"
+  "reminders": "Reminders",
+  "editor": {
+    "errorTitle": "Give the event a title.",
+    "errorStart": "Pick a start time.",
+    "errorEnd": "End time must be after the start time.",
+    "saved": "Event added to your calendar.",
+    "errorSave": "Could not create the event.",
+    "title": "New event",
+    "description": "Exam date, reminder, or your own study block.",
+    "cancel": "Cancel",
+    "save": "Add event",
+    "titlePlaceholder": "e.g. Mock exam — Grade 12 Physics",
+    "titleLabel": "Event title",
+    "type": "Type",
+    "subject": "Subject",
+    "subjectOptional": "Optional",
+    "subjectNone": "None",
+    "start": "Start",
+    "end": "End"
+  },
+  "detail": {
+    "deleted": "Event removed.",
+    "errorDelete": "Could not delete the event.",
+    "delete": "Delete",
+    "close": "Close",
+    "type": "type",
+    "subject": "subject",
+    "duration": "duration",
+    "fromPlan": "generated from an AI study plan — open plans",
+    "flashcards": "study flashcards for {{subject}}"
+  },
+  "lede": "Your daily operating system — study blocks, exams, and your mission for today.",
+  "newEvent": "New event",
+  "mission": {
+    "title": "Today's mission",
+    "planned": "{{count}} event(s) planned for today",
+    "free": "no study blocks scheduled",
+    "listTitle": "Today's mission",
+    "more": "more"
+  },
+  "exam": {
+    "title": "Next exam",
+    "daysUntil": "days until {{title}}"
+  },
+  "nav": {
+    "prev": "Previous month",
+    "next": "Next month",
+    "today": "Today"
+  },
+  "aria": {
+    "addFor": "Add event on {{date}}",
+    "agenda": "{{count}} events on {{date}}"
+  },
+  "more": "more",
+  "footnote": "Study blocks are generated when you create an AI plan. Regenerating a plan replaces its blocks automatically.",
+  "agenda": {
+    "empty": "Nothing scheduled — a clear day.",
+    "subtitle": "Tap an event for details.",
+    "emptyTitle": "A clear day",
+    "emptyBody": "Nothing scheduled — block some study time?",
+    "add": "Add event"
+  },
+  "type": {
+    "study_block": "Study block",
+    "exam": "Exam",
+    "reminder": "Reminder",
+    "custom": "Custom"
+  }
 }

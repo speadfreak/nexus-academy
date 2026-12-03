@@ -123,3 +123,38 @@ keep working.
 - Lenis was deliberately NOT reintroduced: the app is native-scroll by
   design (the old wheel-easing library hurt trackpad/mobile feel); the
   cinematic feel comes from scroll-linked transform animations instead.
+
+## 10. App-side primitives (Round 2 — `src/components/ds/app.tsx`)
+
+Added for the page-by-page rebuild; every rebuilt screen composes from these:
+
+- **PageHeader** — editorial page opener: mono Eyebrow, Fraunces `hero-display`
+  title, lede, right-aligned actions slot. Left-aligned (app pages).
+- **SectionCard** — glass panel with mono header row + ONE action slot.
+- **StatCard** — honest stat tile (icon + label + value + sub), tone accents,
+  optional link. Token-based so light/dark are both designed.
+- **EmptyState** — icon tile + one-line title + body + max ONE action.
+- **ChipToggle** — filter chip with count badge, 44px-friendly.
+- **SkeletonLine / SkeletonBlock** — loading placeholders.
+- **ProgressBar** — thin token progress bar (gold/forest/teal).
+
+Deeper screens reuse these plus the shadcn/ui library and the established
+`.glass-panel` / `.type-*` utilities. Cover art (BookTile) keeps its
+self-colored subject palettes by design — they are objects, not surfaces.
+
+## 11. Rebuild architecture notes (Round 2)
+
+- Pages live in `src/features/<domain>/` (dashboard, library, tutor, notes,
+  exams, community, personal, admin). Routes in `src/main.tsx` lazy-import
+  from the feature folders; `src/lib/navigation.ts` prefetch map mirrors
+  them (same module specifier = same chunk, pure cache warm-up).
+- Engines preserved verbatim across redesigns: PDF pipeline (PdfStage),
+  digital exam engine, legacy mock engine (phase machine, autosave, dwell
+  clocks), MATRIC OS (untouched), LiveKit join/permission/leave, Focus
+  server-timestamp timer, TeleBirr payment payloads/status states.
+- Dev-only rebuild harness: `rebuild-harness.html` +
+  `vite.config.rebuild-harness.ts` + `src/dev/rebuild-harness/**`
+  (fixture-backed Convex stubs, `?page=&theme=&state=` params, per-wave
+  registry/fixture fragments). Screenshot pipeline:
+  `scripts/round2-screens.mjs` (Playwright, light/dark × desktop/360px,
+  console-error + horizontal-overflow gates, optional `--states=`).

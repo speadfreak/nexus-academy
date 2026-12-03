@@ -8,5 +8,17 @@
   "streakDays": "{{count}} days",
   "badges": "Badges",
   "recent": "Recent achievements",
-  "noAchievements": "No achievements yet — start studying to unlock them."
+  "noAchievements": "No achievements yet — start studying to unlock them.",
+  "lede": "Earned through real study — quizzes, focus, streaks, plans and daily challenges.",
+  "levelLabel": "level",
+  "totalXpLabel": "total xp",
+  "xpToNext": "{{n}} XP to level {{next}}",
+  "collected": "collected",
+  "stillToUnlock": "{{n}} still to unlock",
+  "noneTitle": "No achievements yet",
+  "noneBody": "Start studying to unlock your first badge.",
+  "unlockedOn": "unlocked {{date}}",
+  "locked": "locked",
+  "recentXpTitle": "Recent XP · last 10 events",
+  "noXpYet": "Nothing yet — your first quiz, focus session or daily challenge will show up here."
 }
