@@ -19,16 +19,19 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const PORT = Number(args.port ?? 5200);
-const BASE = `http://127.0.0.1:${PORT}`;
-const waveDirArg = args.wave ?? "misc";
 
+// Parse CLI args FIRST (they were previously read below their own
+// declaration — a TDZ ReferenceError that crashed the script on boot).
 const args = Object.fromEntries(
   process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => {
     const m = a.slice(2).split("=");
     return [m[0], m.length > 1 ? m[1] : true];
   }),
 );
+
+const PORT = Number(args.port ?? 5200);
+const BASE = `http://127.0.0.1:${PORT}`;
+const waveDirArg = args.wave ?? "misc";
 
 // ── registry discovery: read keys straight from the TS registry fragments ──
 // (simple textual scan — the harness is the runtime source of truth, but the
@@ -102,7 +105,10 @@ try {
   await ready;
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
-  const outDir = path.join(ROOT, "docs/screenshots", `wave${wave}`);
+  // Accept both --wave=1 and --wave=wave1 (the doubled "wavewave1" directory
+  // was a silent path bug — screenshots landed in an untracked folder).
+  const waveDir = wave.startsWith("wave") ? wave : `wave${wave}`;
+  const outDir = path.join(ROOT, "docs/screenshots", waveDir);
   mkdirSync(outDir, { recursive: true });
 
   const report = [];

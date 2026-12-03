@@ -3,6 +3,7 @@
 
 import { wave1Pages } from "./wave1";
 import { wave2Pages } from "./wave2";
+import { wave2bPages } from "./wave2b";
 import { wave3aPages } from "./wave3a";
 import { wave3bPages } from "./wave3b";
 import { wave3cPages } from "./wave3c";
@@ -18,6 +19,7 @@ import type { PageEntry } from "./types";
 export const PAGES: Record<string, PageEntry> = {
   ...wave1Pages,
   ...wave2Pages,
+  ...wave2bPages,
   ...wave3aPages,
   ...wave3bPages,
   ...wave3cPages,

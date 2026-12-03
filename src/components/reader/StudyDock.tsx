@@ -102,10 +102,10 @@ export function StudyDock({
             type="button"
             onClick={() => toggle(tab.id)}
             className={cn(
-              "group relative flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-[0_8px_30px_-6px_rgba(0,0,0,0.7)] backdrop-blur-2xl transition-all duration-200 active:scale-90",
+              "group relative flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-[0_8px_30px_-6px_rgba(0,0,0,0.35)] backdrop-blur-2xl transition-all duration-200 active:scale-90",
               open === tab.id
-                ? "border-primary/40 bg-primary/20 text-primary"
-                : "border-foreground/10 bg-background/80 dark:bg-black/60 text-muted-foreground hover:border-foreground/25 hover:text-foreground",
+                ? "border-primary/40 bg-primary/15 text-primary"
+                : "border-border bg-card/85 text-muted-foreground hover:border-foreground/25 hover:text-foreground",
             )}
             title={`${tab.label}${tab.id === "notes" ? " · auto-saved" : ""}`}
             aria-label={`Study dock: ${tab.label}`}
@@ -141,12 +141,12 @@ export function StudyDock({
             role="dialog"
             aria-label={`Study dock — ${open}`}
             className={cn(
-              "absolute inset-x-3 z-40 flex max-h-[min(58vh,420px)] flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-background/95 dark:bg-[#12110E]/95 shadow-[0_24px_80px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:inset-x-auto sm:right-3 sm:w-[400px]",
+              "absolute inset-x-3 z-40 flex max-h-[min(58vh,420px)] flex-col overflow-hidden rounded-2xl border border-border bg-popover/95 shadow-[0_24px_80px_-12px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:inset-x-auto sm:right-3 sm:w-[400px]",
               raised ? "bottom-64" : "bottom-36",
             )}
           >
             {/* Sheet header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-foreground/[0.06] px-3 py-2">
+            <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-3 py-2">
               <div className="flex items-center gap-1">
                 {DOCK_TABS.map((tab) => (
                   <button
@@ -198,7 +198,7 @@ export function StudyDock({
                   value={scratchText}
                   onChange={(e) => onScratchTextChange(e.target.value)}
                   placeholder="Write notes, formulas, summaries… (auto-syncs with the Calc tab)"
-                  className="mx-3 mb-3 min-h-0 flex-1 resize-none rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-3 font-mono text-[12px] leading-[1.7] text-foreground/85 outline-none transition-all placeholder:text-muted-foreground/30 focus:border-primary/30"
+                  className="mx-3 mb-3 min-h-0 flex-1 resize-none rounded-xl border border-border/60 bg-muted/20 p-3 font-mono text-[12px] leading-[1.7] text-foreground/85 outline-none transition-all placeholder:text-muted-foreground/30 focus:border-primary/40"
                 />
               </div>
             )}
@@ -214,7 +214,7 @@ export function StudyDock({
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 cursor-pointer rounded-lg gap-1 border border-amber-300/20 bg-amber-300/[0.06] px-2 text-[11px] text-amber-700 dark:text-amber-200 hover:bg-amber-300/[0.12]"
+                      className="h-6 cursor-pointer rounded-lg gap-1 border border-amber-400/25 bg-amber-400/[0.08] px-2 text-[11px] text-amber-700 hover:bg-amber-400/[0.15] dark:text-amber-200"
                       onClick={onCaptureSelection}
                       title="Highlight the text you selected in the PDF"
                     >
@@ -246,10 +246,10 @@ export function StudyDock({
                     highlights.map((highlight) => (
                       <div
                         key={highlight.id}
-                        className="group flex cursor-pointer items-start gap-2 rounded-xl border border-amber-300/10 bg-amber-300/[0.03] px-3 py-2 transition-all hover:border-amber-300/25"
+                        className="group flex cursor-pointer items-start gap-2 rounded-xl border border-amber-400/15 bg-amber-400/[0.05] px-3 py-2 transition-all hover:border-amber-400/30"
                         onClick={() => onJumpToPage(highlight.page)}
                       >
-                        <span className="type-mono mt-0.5 shrink-0 rounded-md border border-amber-300/20 bg-amber-300/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-200">
+                        <span className="type-mono mt-0.5 shrink-0 rounded-md border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-200">
                           p{highlight.page}
                         </span>
                         <p className="line-clamp-3 min-w-0 flex-1 text-[11.5px] leading-[1.6] text-foreground/75">
@@ -323,7 +323,7 @@ function FlashcardsTab({
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="relative">
           <div className="absolute -inset-4 rounded-full bg-amber-400/10 blur-xl" />
-          <div className="relative flex size-14 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10">
+          <div className="relative flex size-14 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10">
             <GalleryVerticalEnd className="size-6 text-amber-700 dark:text-amber-300" />
           </div>
         </div>
@@ -358,7 +358,7 @@ function FlashcardsTab({
             max={numPages ?? undefined}
             value={start}
             onChange={(e) => setStart(e.target.value)}
-            className="type-mono h-8 w-16 rounded-lg border-foreground/[0.08] bg-foreground/[0.02] text-center text-xs tabular-nums"
+            className="type-mono h-8 w-16 rounded-lg border-border/70 bg-muted/30 text-center text-xs tabular-nums"
           />
         </label>
         <span className="text-muted-foreground/30">→</span>
@@ -370,7 +370,7 @@ function FlashcardsTab({
             max={numPages ?? undefined}
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            className="type-mono h-8 w-16 rounded-lg border-foreground/[0.08] bg-foreground/[0.02] text-center text-xs tabular-nums"
+            className="type-mono h-8 w-16 rounded-lg border-border/70 bg-muted/30 text-center text-xs tabular-nums"
           />
         </label>
       </div>

@@ -7,6 +7,7 @@
 import { dashboardFixtures } from "./dashboard";
 import { wave1bFixtures } from "./wave1b";
 import { wave2Fixtures } from "./wave2";
+import { wave2bFixtures } from "./wave2b";
 import { wave3aFixtures } from "./wave3a";
 import { wave3bFixtures } from "./wave3b";
 import { wave3cFixtures } from "./wave3c";
@@ -23,6 +24,7 @@ const FIXTURE_MODULES: FixtureTable[] = [
   dashboardFixtures,
   wave1bFixtures,
   wave2Fixtures,
+  wave2bFixtures,
   wave3aFixtures,
   wave3bFixtures,
   wave3cFixtures,

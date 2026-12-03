@@ -121,7 +121,7 @@ type Loader = () => Promise<unknown>;
 const ROUTE_CHUNKS: Record<string, Loader> = {
   "/dashboard": () => import("../features/dashboard/DashboardHome.tsx"),
   "/library": () => import("../features/library/LibraryBrowser.tsx"),
-  "/tutor": () => import("../pages/Tutor.tsx"),
+  "/tutor": () => import("../features/tutor/TutorRoom.tsx"),
   "/todos": () => import("../pages/Todos.tsx"),
   "/focus": () => import("../pages/Focus.tsx"),
   "/plans": () => import("../pages/Plans.tsx"),
@@ -130,7 +130,7 @@ const ROUTE_CHUNKS: Record<string, Loader> = {
   "/aptitude-hub": () => import("../pages/AptitudeHub.tsx"),
   "/journey": () => import("../pages/Journey.tsx"),
   "/calendar": () => import("../pages/Calendar.tsx"),
-  "/notes": () => import("../pages/Notes.tsx"),
+  "/notes": () => import("../features/notes/NotesWorkspace.tsx"),
   "/mistakes": () => import("../pages/Mistakes.tsx"),
   "/flashcards": () => import("../pages/Flashcards.tsx"),
   "/study-cards": () => import("../pages/StudyCards.tsx"),
