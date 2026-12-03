@@ -13,7 +13,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { AppBootstrapProvider } from "@/components/AppBootstrap";
 import { TourProvider } from "@/components/tour";
-import AppPreloader from "@/components/AppPreloader";
 import { RequireAuth } from "@/components/RequireAuth";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MusicProvider } from "@/components/music-player";
@@ -150,37 +149,12 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const AffiliateRedirect = lazy(() => import("./pages/AffiliateRedirect.tsx"));
 const PartnerStats = lazy(() => import("./pages/PartnerStats.tsx"));
 
-// Route-transition loading fallback — the little sibling of the Insane L
-// preloader. Same visual language: gold serif "L", orbit ring with a gold
-// tracker dot, quiet mono label. Fully theme-aware via design tokens
-// (warm parchment in light, obsidian in dark) — the old hardcoded-navy
-// "N" Nexus loader is gone. One brand, one loading experience.
-function RouteLoading() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading page"
-      className="flex min-h-screen items-center justify-center bg-background px-6"
-    >
-      <div className="text-center">
-        {/* Orbit ring + gold tracker dot, matching the boot preloader */}
-        <div className="relative mx-auto flex size-14 items-center justify-center">
-          <div
-            className="absolute inset-0 rounded-full border border-primary/25"
-            style={{ animation: "preloader-orbit-1 2.5s linear infinite" }}
-          />
-          <div className="absolute -top-[1px] left-1/2 -translate-x-1/2 size-1.5 rounded-full bg-primary" />
-          <div className="flex size-10 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 font-serif text-xl font-black text-primary">
-            L
-          </div>
-        </div>
-        <p className="mt-4 font-mono text-[9px] font-bold uppercase tracking-[0.35em] text-muted-foreground">
-          Loading
-        </p>
-      </div>
-    </div>
-  );
-}
+// Route-transition loading fallback: NONE. The MERIDIAN Ignition
+// preloader in index.html is the ONE loading screen, and it only covers
+// the initial document load (once per browser session). Route changes
+// and lazy-chunk fetches render nothing — no route-level loaders, no
+// spinners. Failed chunk loads are handled by LazyErrorBoundary below
+// and the index.html recovery system.
 
 /** Error boundary that catches lazy-load / chunk-fetch failures and offers a
  *  retry button instead of a dead page.  Logs to admin Terminal. */
@@ -567,62 +541,20 @@ function GlobalErrorCaptor() {
   return null;
 }
 
-/** Holds the preloader until the app is genuinely ready.
- *  First visit in a tab: cinematic preloader plays once.
- *  Every refresh after that: preloader skipped, content renders instantly. */
-function PreloaderGate({ children }: { children: React.ReactNode }) {
-  const booted = useRef(false);
-  const [ready, setReady] = React.useState(() => {
-    try {
-      const already = sessionStorage.getItem("nexus-booted") === "true";
-      if (already) {
-        const boot = document.getElementById("nexus-boot-screen");
-        if (boot) boot.remove();
-      }
-      return already;
-    } catch { return false; }
-  });
-
-  React.useEffect(() => {
-    if (booted.current) return;
-    booted.current = true;
+/** BootSignal — the app's readiness handshake with the MERIDIAN Ignition
+ *  preloader in index.html. Fires ONCE when the React shell has committed
+ *  its first render, so the preloader can begin its curtain exit exactly
+ *  then (min hold 700ms, hard stop ~1.1s — the preloader never delays the
+ *  app). Also feeds the index.html recovery script's 10s mount guard.
+ *  Every other loading experience (route changes, lazy chunks) renders
+ *  nothing — this is the ONE preloader, and it lives in index.html. */
+function BootSignal() {
+  useEffect(() => {
     (window as unknown as Record<string, boolean>).__NEXUS_MOUNTED = true;
-    const boot = document.getElementById('nexus-boot-screen');
-    if (boot) {
-      boot.classList.add('nexus-hidden');
-      const onEnd = () => boot.remove();
-      boot.addEventListener('transitionend', onEnd, { once: true });
-      setTimeout(onEnd, 500);
-    }
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setReady(true);
-          try { sessionStorage.setItem("nexus-booted", "true"); } catch {}
-        });
-      });
-    };
-    if (document.readyState === "complete") {
-      finish();
-    } else {
-      window.addEventListener("load", finish, { once: true });
-    }
-    const safety = window.setTimeout(finish, 1500);
-    return () => {
-      window.removeEventListener("load", finish);
-      window.clearTimeout(safety);
-    };
+    (window as unknown as Record<string, boolean>).__LX_APP_READY = true;
+    window.dispatchEvent(new Event("lx:app-ready"));
   }, []);
-
-  return (
-    <>
-      <AppPreloader ready={ready} />
-      {children}
-    </>
-  );
+  return null;
 }
 
 /** Auto-closes the OAuth popup once auth settles. Must live inside
@@ -719,6 +651,7 @@ if (rootEl) {
         </Suspense>
         <ConvexAuthProvider client={convex}>
           <OAuthPopupCloser />
+          <BootSignal />
           {/* AppBootstrap — the ONE home of the app-shell queries (profile,
               admin check, feature flags, tour). Every consumer below reads
               them via useAppBootstrap() instead of subscribing separately.
@@ -726,14 +659,15 @@ if (rootEl) {
           <AppBootstrapProvider>
           <ThemeProvider>
             <MusicProvider>
-              <PreloaderGate>
-                <BrowserRouter>
+              <BrowserRouter>
                   <TourProvider>
                   <RouteSyncer />
                   <ScrollManager />
                   <ContentSafetyNet />
                   <GlobalErrorCaptor />
-                  <Suspense fallback={<RouteLoading />}>
+                  {/* ONE preloader rule: route changes and lazy chunk
+                      fetches render nothing — no fallback UI. */}
+                  <Suspense fallback={null}>
                     <LazyErrorBoundary>
                       <PageTransition>
                         <Routes>
@@ -1047,7 +981,6 @@ if (rootEl) {
                   </Suspense>
                   </TourProvider>
                 </BrowserRouter>
-              </PreloaderGate>
               <Toaster />
               <UpdatePrompt />
             </MusicProvider>

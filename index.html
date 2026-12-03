@@ -51,59 +51,175 @@
        and React failing to mount. Uses sessionStorage (not URL params)
        so normal refreshes are never affected.
        ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ═══════════════════════════════════════════════════════════════
+       MERIDIAN IGNITION — the ONE signature preloader.
+       Pure CSS + inline SVG so it paints before React loads. Meskel
+       lattice draw-in, real logo reveal, progress feel, curtain exit.
+       Plays ONCE per browser session (sessionStorage); repeat visits
+       skip it before first paint. Ends the moment the app signals
+       ready (lx:app-ready) with a hard stop at ~1.1s — never delays
+       the app, never an infinite spinner (the recovery system below
+       remains the long-load safety net). prefers-reduced-motion →
+       static logo fade. Fixed overlay → zero layout shift.
+       ═══════════════════════════════════════════════════════════════ -->
   <style>
-    /* CSS-only loading state — visible BEFORE React mounts.
-       Light is the default; html.dark flips it (the anti-flash script
-       below sets the class before first paint). */
-    #nexus-boot-screen {
-      position: fixed; inset: 0; z-index: 99999;
+    :root {
+      --lx-ig-bg: #F9F6EF;
+      --lx-ig-ink: #2A322B;
+      --lx-ig-gold: #b45309;
+      --lx-ig-gold-soft: rgba(180, 83, 9, 0.5);
+      --lx-ig-track: rgba(180, 83, 9, 0.16);
+    }
+    html.dark {
+      --lx-ig-bg: #0D120E;
+      --lx-ig-ink: #F4F0E7;
+      --lx-ig-gold: #fbbf24;
+      --lx-ig-gold-soft: rgba(251, 191, 36, 0.45);
+      --lx-ig-track: rgba(251, 191, 36, 0.16);
+    }
+    /* Session gate — class is set by the script below BEFORE first paint */
+    html.lx-skip-boot #lx-ignition { display: none !important; }
+    #lx-ignition { position: fixed; inset: 0; z-index: 99998; overflow: hidden; }
+    #lx-ignition.lx-hidden { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    /* Curtain halves — the reveal is a vertical split */
+    #lx-ignition .lx-curtain {
+      position: absolute; left: 0; right: 0; height: 51%;
+      background: var(--lx-ig-bg);
+      transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.06s;
+      will-change: transform;
+    }
+    #lx-ignition .lx-curtain-top { top: 0; }
+    #lx-ignition .lx-curtain-bottom { bottom: 0; }
+    #lx-ignition .lx-stage {
+      position: absolute; inset: 0;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #F9F6EF; color: #6b7263; font-family: system-ui, -apple-system, sans-serif;
-      transition: opacity 0.3s ease;
+      padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+               max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      color: var(--lx-ig-ink);
+      font-family: Manrope, system-ui, -apple-system, sans-serif;
+      transition: opacity 0.3s ease 0.04s, transform 0.3s ease 0.04s;
     }
-    html.dark #nexus-boot-screen { background: #0D120E; color: #ADB5A6; }
-    #nexus-boot-screen.nexus-hidden { opacity: 0; pointer-events: none; }
-    #nexus-boot-screen .nexus-boot-logo {
-      width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;
-      border-radius: 16px;
-      border: 1px solid rgba(217,119,6,0.35);
-      background: linear-gradient(135deg, rgba(251,191,36,0.30) 0%, rgba(245,158,11,0.16) 40%, rgba(180,83,9,0.08) 100%);
-      font-family: Georgia, serif; font-size: 28px; font-weight: 900;
-      color: #b45309;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.6);
-      animation: nexus-pulse 2s ease-in-out infinite;
-      box-shadow: 0 2px 12px -2px rgba(180,83,9,0.25), inset 0 1px 0 rgba(255,255,255,0.7);
+    #lx-ignition.lx-done { pointer-events: none; }
+    #lx-ignition.lx-done .lx-stage { opacity: 0; transform: translateY(-10px) scale(0.97); }
+    #lx-ignition.lx-done .lx-curtain-top { transform: translateY(-101%); }
+    #lx-ignition.lx-done .lx-curtain-bottom { transform: translateY(101%); }
+    /* Meskel lattice — draws in, then turns almost imperceptibly.
+       Centered on the LOGO (which sits above true stage center because
+       the wordmark stack extends downward), with a soft radial mask so
+       strokes stay out of the wordmark zone. */
+    #lx-ignition .lx-lattice {
+      position: absolute; left: 50%;
+      top: calc(50% - 40px);
+      width: min(260px, 62vmin); height: min(260px, 62vmin);
+      transform: translate(-50%, -50%);
+      opacity: 0.75;
     }
-    html.dark #nexus-boot-screen .nexus-boot-logo {
-      border-color: rgba(251,191,36,0.35);
-      background: linear-gradient(135deg, rgba(251,191,36,0.25) 0%, rgba(245,158,11,0.12) 40%, rgba(146,64,14,0.08) 100%);
-      color: #fcd34d;
-      text-shadow: 0 0 12px rgba(251,191,36,0.5), 0 0 24px rgba(245,158,11,0.3);
-      box-shadow: 0 0 20px -4px rgba(251,191,36,0.3), inset 0 1px 0 rgba(255,255,255,0.08);
+    #lx-ignition .lx-lattice svg {
+      width: 100%; height: 100%; display: block;
+      animation: lx-turn 18s linear 1s infinite;
+      -webkit-mask-image: radial-gradient(circle at center, transparent 0%, transparent 20%, black 42%);
+      mask-image: radial-gradient(circle at center, transparent 0%, transparent 20%, black 42%);
     }
-    #nexus-boot-screen .nexus-boot-text {
-      margin-top: 20px; font-family: monospace; font-size: 10px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.3em; color: #78716c;
+    #lx-ignition .lx-lattice circle, #lx-ignition .lx-lattice ellipse {
+      stroke: var(--lx-ig-gold-soft); stroke-width: 1.6;
     }
-    html.dark #nexus-boot-screen .nexus-boot-text { color: #B9B2A4; }
-    @keyframes nexus-pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(217,119,6,0.18); }
-      50% { box-shadow: 0 0 36px -5px rgba(217,119,6,0.28); }
+    #lx-ignition .lx-lattice .lx-core { fill: var(--lx-ig-gold); stroke: none; }
+    #lx-ignition .lx-draw {
+      stroke-dasharray: 1; stroke-dashoffset: 1;
+      animation: lx-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) forwards;
     }
-    html.dark #nexus-boot-screen {
-      animation-name: none;
+    #lx-ignition .lx-pop { opacity: 0; animation: lx-pop 0.5s ease 0.55s forwards; }
+    @keyframes lx-draw { to { stroke-dashoffset: 0; } }
+    @keyframes lx-pop { to { opacity: 1; } }
+    @keyframes lx-turn { to { transform: rotate(360deg); } }
+    /* Logo — the real Learnyx mark, revealed */
+    #lx-ignition .lx-logo-wrap { position: relative; z-index: 1; }
+    #lx-ignition .lx-glow {
+      position: absolute; inset: -34px; border-radius: 999px; pointer-events: none;
+      background: radial-gradient(circle, var(--lx-ig-gold-soft) 0%, transparent 62%);
+      opacity: 0; animation: lx-breathe 2.4s ease-in-out 0.6s infinite;
     }
-    html.dark #nexus-boot-screen .nexus-boot-logo {
-      animation: nexus-pulse-dark 2s ease-in-out infinite;
+    @keyframes lx-breathe { 0%, 100% { opacity: 0.28; } 50% { opacity: 0.6; } }
+    #lx-ignition .lx-logo {
+      position: relative; z-index: 1;
+      width: min(84px, 21vmin); height: min(84px, 21vmin);
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.18));
+      opacity: 0; transform: translateY(14px) scale(0.9);
+      animation: lx-logo-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
     }
-    @keyframes nexus-pulse-dark {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.2); }
-      50% { box-shadow: 0 0 40px -5px rgba(251,191,36,0.3); }
+    @keyframes lx-logo-in { to { opacity: 1; transform: translateY(0) scale(1); } }
+    /* Wordmark */
+    #lx-ignition .lx-wordmark {
+      position: relative; z-index: 1; margin-top: 18px;
+      font-size: clamp(11px, 3.1vmin, 13px); font-weight: 700;
+      letter-spacing: 0.34em; text-indent: 0.34em;
+      opacity: 0; transform: translateY(8px);
+      animation: lx-rise 0.5s ease 0.38s forwards;
     }
-    /* Error recovery UI — shown when boot fails (theme-aware) */
+    #lx-ignition .lx-sub {
+      position: relative; z-index: 1; margin-top: 7px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: clamp(8px, 2.2vmin, 9px); font-weight: 600;
+      letter-spacing: 0.3em; text-indent: 0.3em;
+      color: var(--lx-ig-gold);
+      opacity: 0; animation: lx-rise 0.5s ease 0.5s forwards;
+    }
+    @keyframes lx-rise { to { opacity: 1; transform: translateY(0); } }
+    /* Progress hairline — a feel of motion, not a fake percentage */
+    #lx-ignition .lx-progress {
+      position: relative; z-index: 1; margin-top: 22px;
+      width: min(190px, 46vmin); height: 2px; border-radius: 999px;
+      background: var(--lx-ig-track); overflow: hidden;
+    }
+    #lx-ignition .lx-progress-bar {
+      height: 100%; width: 100%; border-radius: inherit;
+      background: var(--lx-ig-gold); /* fallback for engines without color-mix */
+      background: linear-gradient(90deg, var(--lx-ig-gold), color-mix(in srgb, var(--lx-ig-gold) 55%, #f59e0b));
+      transform-origin: left; transform: scaleX(0);
+      animation: lx-progress 1.05s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards;
+    }
+    @keyframes lx-progress { to { transform: scaleX(0.72); } }
+    #lx-ignition.lx-done .lx-progress-bar { animation: lx-progress-done 0.28s ease-out forwards; }
+    @keyframes lx-progress-done { from { transform: scaleX(0.72); } to { transform: scaleX(1); } }
+    /* Screen-reader live text (the only announced content) */
+    #lx-ignition .lx-sr {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    /* prefers-reduced-motion — simple static logo fade */
+    @media (prefers-reduced-motion: reduce) {
+      #lx-ignition .lx-lattice svg, #lx-ignition .lx-glow { animation: none !important; }
+      #lx-ignition .lx-draw {
+        animation: lx-pop 0.3s ease forwards !important;
+        animation-delay: 0s !important;
+        stroke-dasharray: none; stroke-dashoffset: 0;
+      }
+      #lx-ignition .lx-pop, #lx-ignition .lx-logo { animation-duration: 0.3s !important; animation-delay: 0s !important; }
+      #lx-ignition .lx-wordmark, #lx-ignition .lx-sub { animation-duration: 0.3s !important; animation-delay: 0.1s !important; }
+      #lx-ignition .lx-progress { display: none; }
+      #lx-ignition .lx-stage, #lx-ignition .lx-curtain { transition-duration: 0.25s; transition-delay: 0s; }
+      #lx-ignition.lx-done .lx-curtain-top, #lx-ignition.lx-done .lx-curtain-bottom { transform: none; }
+      #lx-ignition.lx-done { opacity: 0; transition: opacity 0.25s ease; }
+    }
+  </style>
+  <script>
+    /* MERIDIAN Ignition session gate — decided BEFORE first paint.
+       Full version plays once per browser session; every later load in
+       the same tab session skips it entirely. */
+    (function () {
+      try {
+        if (sessionStorage.getItem('lx-ignition-played') === '1') {
+          document.documentElement.classList.add('lx-skip-boot');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Error recovery UI — shown when boot fails (theme-aware).
+       MERIDIAN styling; ids, classes and behavior are unchanged. */
     #nexus-recovery {
       display: none; position: fixed; inset: 0; z-index: 100000;
-      background: #F9F6EF; color: #2a322b; font-family: system-ui, -apple-system, sans-serif;
+      background: #F9F6EF; color: #2a322b; font-family: Manrope, system-ui, -apple-system, sans-serif;
       flex-direction: column; align-items: center; justify-content: center; padding: 24px;
       text-align: center;
     }
@@ -116,7 +232,7 @@
     html.dark #nexus-recovery .nexus-recovery-card {
       background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.08);
     }
-    #nexus-recovery .nexus-recovery-title { font-size: 16px; font-weight: 600; color: #0f172a; margin-bottom: 8px; }
+    #nexus-recovery .nexus-recovery-title { font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #0f172a; margin-bottom: 8px; }
     #nexus-recovery .nexus-recovery-msg { font-size: 13px; color: #64748b; margin-bottom: 20px; word-break: break-word; }
     html.dark #nexus-recovery .nexus-recovery-title { color: #f8fafc; }
     #nexus-recovery .nexus-recovery-btn {
@@ -144,13 +260,13 @@
       try { sessionStorage.removeItem(STORAGE_KEY); } catch(e) {}
     }
 
-    // Hide boot screen and show recovery UI
+    // Hide the preloader and show recovery UI
     function showRecovery(message) {
-      var boot = document.getElementById('nexus-boot-screen');
+      var boot = document.getElementById('lx-ignition');
       var recovery = document.getElementById('nexus-recovery');
       var msgEl = document.getElementById('nexus-recovery-message');
       var countEl = document.getElementById('nexus-recovery-count');
-      if (boot) boot.classList.add('nexus-hidden');
+      if (boot) boot.classList.add('lx-hidden');
       if (recovery) {
         recovery.classList.add('nexus-visible');
         if (msgEl) msgEl.textContent = message || 'Unknown error occurred.';
@@ -281,11 +397,128 @@
 
 
 <body>
-  <!-- CSS-only boot screen: visible before React mounts -->
-  <div id="nexus-boot-screen">
-    <div class="nexus-boot-logo">L</div>
-    <div class="nexus-boot-text">Learnyx Academy ET 🇪🇹</div>
+  <!-- ═══ MERIDIAN IGNITION — the one signature preloader ═══ -->
+  <div id="lx-ignition" role="status" aria-live="polite">
+    <div class="lx-curtain lx-curtain-top" aria-hidden="true"></div>
+    <div class="lx-curtain lx-curtain-bottom" aria-hidden="true"></div>
+    <div class="lx-stage" aria-hidden="true">
+      <div class="lx-lattice">
+        <svg viewBox="0 0 200 200" fill="none">
+          <circle class="lx-draw" pathLength="1" style="animation-delay:0s" cx="100" cy="100" r="86"/>
+          <circle class="lx-draw" pathLength="1" style="animation-delay:.16s" cx="100" cy="100" r="64"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.24s" cx="100" cy="40" rx="17" ry="28"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.3s" cx="100" cy="40" rx="17" ry="28" transform="rotate(45 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.36s" cx="100" cy="40" rx="17" ry="28" transform="rotate(90 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.42s" cx="100" cy="40" rx="17" ry="28" transform="rotate(135 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.48s" cx="100" cy="40" rx="17" ry="28" transform="rotate(180 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.54s" cx="100" cy="40" rx="17" ry="28" transform="rotate(225 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.6s" cx="100" cy="40" rx="17" ry="28" transform="rotate(270 100 100)"/>
+          <ellipse class="lx-draw" pathLength="1" style="animation-delay:.66s" cx="100" cy="40" rx="17" ry="28" transform="rotate(315 100 100)"/>
+          <circle class="lx-core lx-pop" cx="100" cy="100" r="7"/>
+        </svg>
+      </div>
+      <div class="lx-logo-wrap">
+        <div class="lx-glow"></div>
+        <div class="lx-logo">
+          <svg viewBox="0 0 64 64" fill="none" width="100%" height="100%">
+            <defs>
+              <linearGradient id="ig-bg" x1="12" y1="4" x2="52" y2="62" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fbbf24"/>
+                <stop offset="0.4" stop-color="#f59e0b"/>
+                <stop offset="1" stop-color="#92400e"/>
+              </linearGradient>
+              <linearGradient id="ig-stroke" x1="20" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset="0.6" stop-color="#fef3c7"/>
+                <stop offset="1" stop-color="#fcd34d"/>
+              </linearGradient>
+              <linearGradient id="ig-spark" x1="40" y1="14" x2="52" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#67e8f9"/>
+                <stop offset="0.5" stop-color="#22d3ee"/>
+                <stop offset="1" stop-color="#ffffff"/>
+              </linearGradient>
+              <linearGradient id="ig-flag" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#009A44"/>
+                <stop offset="0.5" stop-color="#FCDD09"/>
+                <stop offset="1" stop-color="#DA121A"/>
+              </linearGradient>
+              <filter id="ig-spark-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#ig-bg)"/>
+            <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="white" stroke-width="0.5" opacity="0.15"/>
+            <path d="M22 14 L22 50 L46 50" stroke="#78350f" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.4"/>
+            <path d="M22 14 L22 50 L46 50" stroke="url(#ig-stroke)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <g filter="url(#ig-spark-glow)">
+              <path d="M44 14 L48 18 L44 22 L40 18 Z" fill="url(#ig-spark)" opacity="0.95"/>
+              <circle cx="44" cy="18" r="1.5" fill="white" opacity="0.9"/>
+            </g>
+            <circle cx="50" cy="12" r="1" fill="#67e8f9" opacity="0.6"/>
+            <circle cx="52" cy="16" r="0.8" fill="#22d3ee" opacity="0.4"/>
+            <circle cx="48" cy="8" r="0.6" fill="#67e8f9" opacity="0.3"/>
+            <rect x="2.5" y="2.5" width="5" height="59" rx="2.5" fill="url(#ig-flag)" opacity="0.95"/>
+          </svg>
+        </div>
+      </div>
+      <div class="lx-wordmark">LEARNYX ACADEMY</div>
+      <div class="lx-sub">ETHIOPIAN EXAM PREP</div>
+      <div class="lx-progress"><div class="lx-progress-bar"></div></div>
+    </div>
+    <span class="lx-sr">Loading Learnyx Academy ET…</span>
   </div>
+  <script>
+    /* MERIDIAN Ignition controller — pure vanilla, no dependencies.
+       Ends as soon as the app signals ready (lx:app-ready from
+       main.tsx BootSignal), min hold so the reveal feels intentional,
+       HARD STOP at ~1.1s so it can never become an infinite spinner.
+       If the app is genuinely slow, the recovery system above handles
+       it — exactly as before. */
+    (function () {
+      var el = document.getElementById('lx-ignition');
+      if (!el) return;
+      if (document.documentElement.classList.contains('lx-skip-boot')) {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        return;
+      }
+      var reduce = false;
+      try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+      var MIN_HOLD = reduce ? 250 : 700;
+      var FORCE_AT = reduce ? 900 : 1080;
+      var start = Date.now();
+      var finished = false;
+      var appReady = window.__LX_APP_READY === true;
+      function finish() {
+        if (finished) return;
+        finished = true;
+        try { sessionStorage.setItem('lx-ignition-played', '1'); } catch (e) {}
+        el.classList.add('lx-done');
+        window.setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, reduce ? 400 : 700);
+      }
+      function check() {
+        if (finished) return;
+        if (appReady || window.__LX_APP_READY === true) {
+          var held = Date.now() - start;
+          if (held >= MIN_HOLD) { finish(); }
+          else { window.setTimeout(finish, MIN_HOLD - held); }
+        } else if (Date.now() - start < FORCE_AT) {
+          window.setTimeout(check, 50);
+        } else {
+          finish();
+        }
+      }
+      window.addEventListener('lx:app-ready', function () {
+        appReady = true;
+        check();
+      }, { once: true });
+      check();
+      window.setTimeout(finish, FORCE_AT);
+    })();
+  </script>
 
   <!-- Recovery UI: shown when boot fails after max retries -->
   <div id="nexus-recovery">

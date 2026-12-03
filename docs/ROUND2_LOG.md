@@ -116,3 +116,23 @@
   MusicProvider + non-en i18n resources behind route load), listed in
   the final report as follow-up work, deliberately not shipped in this
   session to avoid destabilizing the app at the end of a mega-change.
+
+### Preloader unification — MERIDIAN Ignition (this session)
+- Audit in docs/PRELOADER_AUDIT.md: REMOVED — index.html #nexus-boot-screen,
+  AppPreloader.tsx ("Insane L v2"), PreloaderGate, RouteLoading (Suspense
+  fallback now null), RequireAuth full-screen spinner (now null), 12 dead
+  preloader keyframes. KEPT — index.html recovery system (behavior byte-
+  preserved, visuals MERIDIAN-styled, showRecovery now targets #lx-ignition),
+  theme anti-flash script, PdfStage reader load splash, SectionFallback,
+  math fallback, dev-harness label, all button/section spinners.
+- NEW: one signature preloader in index.html — Meskel lattice draw-in + real
+  inline logo reveal + progress hairline + vertical curtain split. Pure CSS +
+  inline SVG, zero deps, fixed overlay (CLS 0). Plays once per browser session
+  (sessionStorage, skipped pre-paint on repeat). Ends on lx:app-ready from
+  BootSignal in main.tsx; min hold 700ms, hard stop 1080ms + 0.5s curtain —
+  ~1.6s worst case. Reduced-motion = static fade. role=status live region,
+  no focus trap. main entry chunk shrank 699.9→687.3 kB.
+- Proof: 42/42 Chromium checks (scripts/verify-preloader.mjs) + grep sweep;
+  screenshots in docs/screenshots/preloader/ (light/dark × desktop/360px,
+  curtain frames, reduced-motion, route sweep). Lighthouse mobile /: 68→69,
+  LCP 5.0→4.8s, TBT 290→280ms, CLS 0.009→0. src/convex untouched.
