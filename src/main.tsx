@@ -117,19 +117,18 @@ const LibraryBrowser = lazy(() => import("./features/library/LibraryBrowser.tsx"
 const Tutor = lazy(() => import("./features/tutor/TutorRoom.tsx"));
 const Todos = lazy(() => import("./pages/Todos.tsx"));
 const Focus = lazy(() => import("./pages/Focus.tsx"));
-const Plans = lazy(() => import("./pages/Plans.tsx"));
+const Plans = lazy(() => import("./features/exams/StudyPlansDesk.tsx"));
 const Journey = lazy(() => import("./pages/Journey.tsx"));
 const CalendarPage = lazy(() => import("./pages/Calendar.tsx"));
 const Notes = lazy(() => import("./features/notes/NotesWorkspace.tsx"));
-const Mistakes = lazy(() => import("./pages/Mistakes.tsx"));
-const MistakePractice = lazy(() => import("./pages/MistakePractice.tsx"));
-const Flashcards = lazy(() => import("./pages/Flashcards.tsx"));
+const Mistakes = lazy(() => import("./features/exams/MistakeLab.tsx"));
+const MistakePractice = lazy(() => import("./features/exams/MistakePracticeRunner.tsx"));
+const Flashcards = lazy(() => import("./features/exams/FlashcardsLab.tsx"));
 const Achievements = lazy(() => import("./pages/Achievements.tsx"));
 const Groups = lazy(() => import("./pages/Groups.tsx"));
 const Room = lazy(() => import("./pages/Room.tsx"));
 const Reader = lazy(() => import("./pages/Reader.tsx"));
-const DigitalExam = lazy(() => import("./pages/DigitalExam.tsx"));
-const StudyCards = lazy(() => import("./pages/StudyCards.tsx"));
+const StudyCards = lazy(() => import("./features/exams/StudyCardsDesk.tsx"));
 const SchoolAdmin = lazy(() => import("./pages/SchoolAdmin.tsx"));
 const SchoolSetup = lazy(() => import("./pages/marketing/SchoolSetup.tsx"));
 const Settings = lazy(() => import("./pages/Settings.tsx"));
@@ -137,10 +136,11 @@ const Notifications = lazy(() => import("./pages/Notifications.tsx"));
 const Upgrade = lazy(() => import("./pages/Upgrade.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const AdminContentUpload = lazy(() => import("./pages/AdminContentUpload.tsx"));
-const MockExam = lazy(() => import("./pages/MockExam.tsx"));
+const MockExam = lazy(() => import("./features/exams/MockExamRoom.tsx"));
 const MatricExam = lazy(() => import("./pages/MatricExam.tsx"));
-const ExamPrep = lazy(() => import("./pages/ExamPrep.tsx"));
-const AptitudeHub = lazy(() => import("./pages/AptitudeHub.tsx"));
+const ExamPrep = lazy(() => import("./features/exams/ExamPrepHub.tsx"));
+const DigitalExamPlayer = lazy(() => import("./features/exams/DigitalExamPlayer.tsx"));
+const AptitudeHub = lazy(() => import("./features/exams/AptitudeHubMap.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 // ── Affiliate (promoter) program routes ──
 // AffiliateRedirect handles /:code (LAST route). PartnerStats handles
@@ -952,7 +952,7 @@ if (rootEl) {
                             path="/exam-prep/digital/:contentId"
                             element={
                               <RequireAuth>
-                                <DigitalExam />
+                                <DigitalExamPlayer />
                               </RequireAuth>
                             }
                           />
