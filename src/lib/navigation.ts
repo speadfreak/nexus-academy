@@ -139,7 +139,7 @@ const ROUTE_CHUNKS: Record<string, Loader> = {
   "/settings": () => import("../features/personal/SettingsDesk.tsx"),
   "/notifications": () => import("../features/personal/NotificationsInbox.tsx"),
   "/upgrade": () => import("../features/personal/UpgradeDesk.tsx"),
-  "/admin": () => import("../pages/Admin.tsx"),
+  "/admin": () => import("../features/admin/AdminConsole.tsx"),
 };
 
 const prefetched = new Set<string>();

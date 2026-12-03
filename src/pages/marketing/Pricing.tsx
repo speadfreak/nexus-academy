@@ -4,14 +4,20 @@
 // PREMIUM_PRICE_ETB etc. from the configKeys table via the existing
 // convex queries. Does NOT hardcode numbers that could drift from
 // reality.
+//
+// MERIDIAN upgrade (frontend-rebuild round 2): Fraunces price display,
+// Reveal scroll reveals, a gold-guarded premium card, and an honest
+// refunds/issues note (consistent with the frozen Terms: payments are
+// manual TeleBirr / M-Pesa transfers, issues handled case-by-case).
+// Pricing copy and the live-config disclaimer are unchanged.
 
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { motion } from "framer-motion";
 import { Check, Sparkles, X } from "lucide-react";
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { MarketingLayout } from "@/components/MarketingLayout";
-import { Button } from "@/components/ui/button";
+import { Eyebrow, GhostCTA, Reveal, SignatureCTA } from "@/components/ds";
 
 const FREE_FEATURES = [
   { text: "Full textbook + past exam library", included: true },
@@ -34,8 +40,12 @@ const PREMIUM_FEATURES = [
 ];
 
 export default function PricingPage() {
-  // Pull live pricing from the configKeys table — admin-managed.
-  // Falls back to sensible defaults if the admin hasn't set custom prices.
+  const { t } = useTranslation(["pages"]);
+  const tx = (key: string, defaultValue: string) =>
+    t(`pages:pricing.${key}`, { defaultValue }) as string;
+
+  // CONTRACT: live pricing from the configKeys table — admin-managed.
+  // Same four queries as before, unchanged.
   const price1mo = useQuery(api.configKeys.getKeyValue, { key: "PREMIUM_PRICE_ETB" });
   const price3mo = useQuery(api.configKeys.getKeyValue, { key: "PREMIUM_PRICE_3MO" });
   const price6mo = useQuery(api.configKeys.getKeyValue, { key: "PREMIUM_PRICE_6MO" });
@@ -61,85 +71,90 @@ export default function PricingPage() {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Free tier */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.45 }}
-          className="glass-panel rounded-2xl p-5 sm:p-7"
-        >
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            Free
-          </p>
-          <p className="mt-2 text-3xl font-extrabold">ETB 0</p>
-          <p className="text-xs text-muted-foreground">forever</p>
-          <p className="mt-3 text-sm font-semibold">Everything you need to start.</p>
-          <ul className="mt-4 space-y-2">
-            {FREE_FEATURES.map((f) => (
-              <li key={f.text} className="flex items-start gap-2 text-sm">
-                {f.included ? (
-                  <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-                ) : (
-                  <X className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" />
-                )}
-                <span className={f.included ? "text-foreground" : "text-muted-foreground/60 line-through"}>
-                  {f.text}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Button asChild variant="outline" className="mt-5 w-full">
-            <Link to="/auth?returnTo=%2Fdashboard">Start free</Link>
-          </Button>
-        </motion.div>
+        <Reveal>
+          <div className="glass-panel flex h-full flex-col rounded-2xl p-5 sm:p-7">
+            <Eyebrow tone="forest">Free</Eyebrow>
+            <p className="mt-3 flex items-baseline gap-2">
+              <span className="hero-display text-4xl tracking-tight">ETB 0</span>
+              <span className="text-xs text-muted-foreground">forever</span>
+            </p>
+            <p className="mt-3 text-sm font-semibold">Everything you need to start.</p>
+            <ul className="mt-4 flex-1 space-y-2">
+              {FREE_FEATURES.map((f) => (
+                <li key={f.text} className="flex items-start gap-2 text-sm">
+                  {f.included ? (
+                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden />
+                  ) : (
+                    <X className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" aria-hidden />
+                  )}
+                  <span className={f.included ? "text-foreground" : "text-muted-foreground/60 line-through"}>
+                    {f.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <GhostCTA to="/auth?returnTo=%2Fdashboard" className="mt-5 w-full">
+              Start free
+            </GhostCTA>
+          </div>
+        </Reveal>
 
         {/* Premium tier */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.45, delay: 0.05 }}
-          className="glass-panel relative rounded-2xl border-amber-400/30 p-5 sm:p-7"
-        >
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">
-            Most popular
-          </div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">
-            Premium
-          </p>
-          <p className="mt-2 text-3xl font-extrabold">{monthly}</p>
-          <p className="text-xs text-muted-foreground">/ month</p>
-          <p className="mt-3 text-sm font-semibold">For students ready to commit.</p>
-          <ul className="mt-4 space-y-2">
-            {PREMIUM_FEATURES.map((f) => (
-              <li
-                key={f.text}
-                className={
-                  f.isHeader
-                    ? "text-xs font-bold uppercase tracking-wider text-amber-300"
-                    : "flex items-start gap-2 text-sm"
-                }
-              >
-                {!f.isHeader && (
-                  <Check className="mt-0.5 size-4 shrink-0 text-amber-300" />
-                )}
-                <span>{f.text}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs">
-            <p className="font-semibold">Bundle options (manual payment):</p>
-            <ul className="mt-1 space-y-0.5 text-muted-foreground">
-              <li>3 months — {three}</li>
-              <li>6 months — {six}</li>
-              <li>12 months — {twelve}</li>
+        <Reveal delay={60}>
+          <div className="glass-panel relative flex h-full flex-col rounded-2xl border-amber-400/30 p-5 sm:p-7">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">
+              Most popular
+            </div>
+            <Eyebrow>Premium</Eyebrow>
+            <p className="mt-3 flex items-baseline gap-2">
+              <span className="hero-display text-4xl tracking-tight">{monthly}</span>
+              <span className="text-xs text-muted-foreground">/ month</span>
+            </p>
+            <p className="mt-3 text-sm font-semibold">For students ready to commit.</p>
+            <ul className="mt-4 flex-1 space-y-2">
+              {PREMIUM_FEATURES.map((f) => (
+                <li
+                  key={f.text}
+                  className={
+                    f.isHeader
+                      ? "text-xs font-bold uppercase tracking-wider text-amber-300"
+                      : "flex items-start gap-2 text-sm"
+                  }
+                >
+                  {!f.isHeader && (
+                    <Check className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden />
+                  )}
+                  <span>{f.text}</span>
+                </li>
+              ))}
             </ul>
+            <div className="mt-4 rounded-xl border border-border/70 bg-transparent p-3 text-xs">
+              <p className="font-semibold">Bundle options (manual payment):</p>
+              <ul className="mt-1 space-y-0.5 font-mono text-muted-foreground">
+                <li>3 months — {three}</li>
+                <li>6 months — {six}</li>
+                <li>12 months — {twelve}</li>
+              </ul>
+            </div>
+            <SignatureCTA to="/upgrade" className="mt-5 w-full">
+              Choose a plan
+            </SignatureCTA>
           </div>
-          <Button asChild className="mt-5 w-full">
-            <Link to="/upgrade">Choose a plan</Link>
-          </Button>
-        </motion.div>
+        </Reveal>
       </div>
+
+      {/* Honest refunds/issues note — mirrors the frozen Terms + FAQ copy */}
+      <Reveal delay={40}>
+        <div className="glass-panel flex items-start gap-3 rounded-2xl border-emerald-400/20 bg-emerald-400/[0.03] p-4 sm:p-5">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-foreground">{tx("refundTitle", "Payment issues, handled fairly:")} </span>
+            {tx(
+              "refundBody",
+              "Payments are one-time manual transfers — no subscription to cancel. If premium isn't working for you, report the issue through Contact within 7 days of activation and we'll work with you to fix it, extend your access, or arrange a refund where appropriate (see the Terms).",
+            )}
+          </p>
+        </div>
+      </Reveal>
 
       <p className="px-2 text-center text-[11px] text-muted-foreground">
         Prices and durations are managed live by the admin and shown on the

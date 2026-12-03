@@ -3,4 +3,10 @@
 
 import type { PageEntry } from "./types";
 
-export const wave6bPages: Record<string, PageEntry> = {};
+export const wave6bPages: Record<string, PageEntry> = {
+  "school-admin": {
+    path: "/school-admin",
+    title: "School director console",
+    load: () => import("@/features/admin/SchoolDirectorConsole"),
+  },
+};

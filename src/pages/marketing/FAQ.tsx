@@ -2,10 +2,16 @@
 //
 // Reuses language consistent with the existing Terms/Privacy pages.
 // Each Q&A is a real, substantial answer — not a stub.
+//
+// MERIDIAN upgrade (frontend-rebuild round 2): chevron-collapsing rows
+// (pure CSS via details/summary + group-open), Reveal stagger, and a
+// quiet "still have questions?" hand-off to /contact. All Q&A copy is
+// unchanged; no i18n keys existed on this page and none were removed.
 
-import { motion } from "framer-motion";
-import { HelpCircle } from "lucide-react";
+import { ChevronDown, HelpCircle, Mail } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { MarketingLayout } from "@/components/MarketingLayout";
+import { GhostCTA, Reveal } from "@/components/ds";
 
 const FAQS = [
   {
@@ -43,6 +49,10 @@ const FAQS = [
 ];
 
 export default function FaqPage() {
+  const { t } = useTranslation(["pages"]);
+  const tx = (key: string, defaultValue: string) =>
+    t(`pages:faq.${key}`, { defaultValue }) as string;
+
   return (
     <MarketingLayout
       eyebrow="FAQ"
@@ -53,23 +63,39 @@ export default function FaqPage() {
     >
       <div className="flex flex-col gap-3">
         {FAQS.map((item, idx) => (
-          <motion.details
-            key={item.q}
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.4, delay: idx * 0.03 }}
-            className="glass-panel rounded-xl p-4 sm:p-5"
-          >
-            <summary className="cursor-pointer text-base font-semibold transition-colors hover:text-amber-300">
-              {item.q}
-            </summary>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {item.a}
-            </p>
-          </motion.details>
+          <Reveal key={item.q} delay={Math.min(idx * 30, 150)}>
+            <details className="glass-panel group rounded-xl p-4 transition-colors sm:p-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold transition-colors marker:hidden hover:text-amber-300 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">{item.q}</span>
+                <ChevronDown
+                  className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {item.a}
+              </p>
+            </details>
+          </Reveal>
         ))}
       </div>
+
+      {/* Hand-off — one honest action, no fake chat widget */}
+      <Reveal delay={60}>
+        <div className="glass-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center">
+          <Mail className="size-5 text-amber-300" aria-hidden />
+          <p className="hero-display text-xl">{tx("stillTitle", "Still have questions?")}</p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {tx(
+              "stillBody",
+              "We read everything — ask us directly and a human will answer.",
+            )}
+          </p>
+          <GhostCTA to="/contact" size="md" className="mt-1">
+            {tx("stillCta", "Contact the team")}
+          </GhostCTA>
+        </div>
+      </Reveal>
     </MarketingLayout>
   );
 }
