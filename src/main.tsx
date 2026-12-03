@@ -112,7 +112,8 @@ import {
   ForSchoolsPage,
 } from "./pages/marketing/Audiences";
 const AuthPage = lazy(() => import("./pages/Auth.tsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const DashboardHome = lazy(() => import("./features/dashboard/DashboardHome.tsx"));
+const LibraryBrowser = lazy(() => import("./features/library/LibraryBrowser.tsx"));
 const Tutor = lazy(() => import("./pages/Tutor.tsx"));
 const Todos = lazy(() => import("./pages/Todos.tsx"));
 const Focus = lazy(() => import("./pages/Focus.tsx"));
@@ -786,15 +787,15 @@ if (rootEl) {
                               </SchoolFeatureGate>
                             }
                           />
-                          {/* /library — alias for the dashboard (the library
-                              page is the dashboard's main view). Public
-                              visitors get redirected to auth if they try
-                              to open a resource. */}
+                          {/* /library — the Library browser (Round 2 split:
+                              /dashboard is the study home, /library is the
+                              browsing shelf). Public visitors get redirected
+                              to auth if they try to open a resource. */}
                           <Route
                             path="/library"
                             element={
                               <RequireAuth>
-                                <Dashboard />
+                                <LibraryBrowser />
                               </RequireAuth>
                             }
                           />
@@ -802,7 +803,7 @@ if (rootEl) {
                             path="/dashboard"
                             element={
                               <RequireAuth>
-                                <Dashboard />
+                                <DashboardHome />
                               </RequireAuth>
                             }
                           />

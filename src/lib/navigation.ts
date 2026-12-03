@@ -119,7 +119,8 @@ export function ScrollManager() {
 type Loader = () => Promise<unknown>;
 
 const ROUTE_CHUNKS: Record<string, Loader> = {
-  "/dashboard": () => import("../pages/Dashboard.tsx"),
+  "/dashboard": () => import("../features/dashboard/DashboardHome.tsx"),
+  "/library": () => import("../features/library/LibraryBrowser.tsx"),
   "/tutor": () => import("../pages/Tutor.tsx"),
   "/todos": () => import("../pages/Todos.tsx"),
   "/focus": () => import("../pages/Focus.tsx"),

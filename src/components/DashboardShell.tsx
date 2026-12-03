@@ -195,7 +195,8 @@ export function DashboardShell({
     icon: typeof Crown;
     premiumActive?: boolean;
   }[] = [
-    { to: "/dashboard", label: t("dashboard:nav.library", { defaultValue: "Library" }), icon: BookOpen },
+    { to: "/dashboard", label: t("dashboard:nav.home", { defaultValue: "Home" }), icon: Home },
+    { to: "/library", label: t("dashboard:nav.library", { defaultValue: "Library" }), icon: BookOpen },
     { to: "/tutor", label: t("dashboard:nav.tutor", { defaultValue: "Tutor" }), icon: MessageSquareText },
     { to: "/todos", label: t("dashboard:nav.todos", { defaultValue: "Todos" }), icon: ListChecks },
     { to: "/focus", label: t("dashboard:nav.focus", { defaultValue: "Focus" }), icon: Timer },
@@ -305,7 +306,8 @@ export function DashboardShell({
 
   // ── Mobile bottom tabs — the native-app interaction model ────────────
   const tabs: { to: string; label: string; icon: typeof Home; exact?: boolean }[] = [
-    { to: "/dashboard", label: t("dashboard:nav.library", { defaultValue: "Library" }), icon: Home, exact: true },
+    { to: "/dashboard", label: t("dashboard:nav.home", { defaultValue: "Home" }), icon: Home, exact: true },
+    { to: "/library", label: t("dashboard:nav.library", { defaultValue: "Library" }), icon: BookOpen },
     { to: "/tutor", label: t("dashboard:nav.tutor", { defaultValue: "Tutor" }), icon: MessageSquareText },
     { to: "/exam-prep", label: t("dashboard:nav.examPrep", { defaultValue: "Exams" }), icon: ClipboardCheck },
     { to: "/groups", label: t("dashboard:nav.groups", { defaultValue: "Squads" }), icon: Users },
@@ -589,8 +591,9 @@ export function DashboardShell({
           <div className="mx-2 mb-2 flex items-stretch justify-around gap-0.5 rounded-2xl border border-white/10 bg-background/85 px-1.5 py-1.5 shadow-[0_8px_40px_-12px_rgb(0_0_0/0.5)] backdrop-blur-2xl">
             {tabs.map((tab) => {
               const active = tab.exact
-                ? location.pathname === tab.to || location.pathname === "/library"
-                : location.pathname.startsWith(tab.to);
+                ? location.pathname === tab.to
+                : location.pathname.startsWith(tab.to) ||
+                  (tab.to === "/library" && location.pathname === "/library");
               return (
                 <Link
                   key={tab.to}
