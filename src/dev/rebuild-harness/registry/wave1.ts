@@ -14,4 +14,9 @@ export const wave1Pages: Record<string, PageEntry> = {
     title: "Library browser",
     load: () => import("@/features/library/LibraryBrowser"),
   },
+  reader: {
+    path: "/read/content-1",
+    title: "PDF reader",
+    load: () => import("@/pages/Reader"),
+  },
 };

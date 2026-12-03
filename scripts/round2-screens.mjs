@@ -19,8 +19,9 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const PORT = 5200;
+const PORT = Number(args.port ?? 5200);
 const BASE = `http://127.0.0.1:${PORT}`;
+const waveDirArg = args.wave ?? "misc";
 
 const args = Object.fromEntries(
   process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => {
@@ -50,7 +51,7 @@ if (args.list) {
   process.exit(0);
 }
 
-const wave = args.wave ?? "misc";
+const wave = waveDirArg;
 const pages = args.pages ? String(args.pages).split(",") : allKeys;
 const states = args.states ? String(args.states).split(",") : ["default"];
 
@@ -116,14 +117,21 @@ try {
           hasTouch: mode.mobile,
           deviceScaleFactor: mode.mobile ? 2 : 1,
         });
-        // Block anything that could leave the sandbox (none expected — the
-        // harness stubs Convex) EXCEPT Google Fonts, which the typography
-        // system legitimately loads.
+        // Block anything that could leave the sandbox EXCEPT Google Fonts.
+        // fixture.local/sample.pdf is fulfilled locally with the real
+        // fixture PDF so the Reader page can screenshot its loaded state.
         await context.route("**/*", (route) => {
           const url = route.request().url();
+          if (url === "https://fixture.local/sample.pdf") {
+            return route.fulfill({
+              body: readFileSync(path.join(ROOT, "scripts/assets/sample.pdf")),
+              contentType: "application/pdf",
+            });
+          }
           if (
             url.startsWith(BASE) ||
             url.startsWith("data:") ||
+            url.startsWith("blob:") ||
             url.startsWith("https://fonts.googleapis.com") ||
             url.startsWith("https://fonts.gstatic.com")
           ) {

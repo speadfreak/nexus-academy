@@ -5,6 +5,7 @@
 // DEV-ONLY — never enters the production bundle.
 
 import { dashboardFixtures } from "./dashboard";
+import { wave1bFixtures } from "./wave1b";
 import { wave2Fixtures } from "./wave2";
 import { wave3aFixtures } from "./wave3a";
 import { wave3bFixtures } from "./wave3b";
@@ -20,6 +21,7 @@ import type { FixtureTable } from "./types";
 
 const FIXTURE_MODULES: FixtureTable[] = [
   dashboardFixtures,
+  wave1bFixtures,
   wave2Fixtures,
   wave3aFixtures,
   wave3bFixtures,
@@ -61,6 +63,8 @@ function emptyValueFor(path: string): unknown {
     "users.currentUser",
     "schools.studentGetMyClasses",
     "schools.studentGetSchoolSeatStatus",
+    "content.getReaderContent",
+    "scratchpads.getScratchpad",
   ]);
   return NULL_PATHS.has(path) ? null : [];
 }
