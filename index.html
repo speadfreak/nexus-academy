@@ -10,7 +10,7 @@
        renders in fallbacks without invisible-text delays. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -28,8 +28,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <!-- PWA — theme-color drives the browser UI chrome color on mobile.
        Light is the default; ThemeProvider keeps this in sync on toggle. -->
-  <meta name="theme-color" content="#F7F5F0" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0A08" />
+  <meta name="theme-color" content="#F9F6EF" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D120E" />
   <!-- iOS — supports standalone mode (no Safari chrome) when launched from home screen -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -58,10 +58,10 @@
     #nexus-boot-screen {
       position: fixed; inset: 0; z-index: 99999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #F7F5F0; color: #64748b; font-family: system-ui, -apple-system, sans-serif;
+      background: #F9F6EF; color: #6b7263; font-family: system-ui, -apple-system, sans-serif;
       transition: opacity 0.3s ease;
     }
-    html.dark #nexus-boot-screen { background: #0B0A08; color: #B9B2A4; }
+    html.dark #nexus-boot-screen { background: #0D120E; color: #ADB5A6; }
     #nexus-boot-screen.nexus-hidden { opacity: 0; pointer-events: none; }
     #nexus-boot-screen .nexus-boot-logo {
       width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;
@@ -103,11 +103,11 @@
     /* Error recovery UI — shown when boot fails (theme-aware) */
     #nexus-recovery {
       display: none; position: fixed; inset: 0; z-index: 100000;
-      background: #F7F5F0; color: #1e293b; font-family: system-ui, -apple-system, sans-serif;
+      background: #F9F6EF; color: #2a322b; font-family: system-ui, -apple-system, sans-serif;
       flex-direction: column; align-items: center; justify-content: center; padding: 24px;
       text-align: center;
     }
-    html.dark #nexus-recovery { background: #0B0A08; color: #F4F0E7; }
+    html.dark #nexus-recovery { background: #0D120E; color: #F4F0E7; }
     #nexus-recovery.nexus-visible { display: flex; }
     #nexus-recovery .nexus-recovery-card {
       max-width: 400px; background: rgb(15 23 42 / 0.03); border: 1px solid rgb(15 23 42 / 0.1);
@@ -121,7 +121,7 @@
     html.dark #nexus-recovery .nexus-recovery-title { color: #f8fafc; }
     #nexus-recovery .nexus-recovery-btn {
       display: inline-block; padding: 10px 24px; border-radius: 12px; border: none;
-      background: #f59e0b; color: #0B0A08; font-size: 14px; font-weight: 600;
+      background: #2e6b45; color: #F9F6EF; font-size: 14px; font-weight: 600;
       cursor: pointer; transition: opacity 0.2s;
     }
     #nexus-recovery .nexus-recovery-btn:hover { opacity: 0.9; }
@@ -299,7 +299,7 @@
 
   <div id="root"></div>
   <noscript>
-    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0B0A08;color:#B9B2A4;font-family:system-ui,sans-serif;text-align:center;padding:1.5rem">
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0D120E;color:#ADB5A6;font-family:system-ui,sans-serif;text-align:center;padding:1.5rem">
       <div>
         <p style="font-size:1.125rem;font-weight:600;color:#F4F0E7">JavaScript Required</p>
         <p style="margin-top:.5rem;font-size:.875rem">Learnyx Academy ET 🇪🇹 requires JavaScript to run. Please enable it and reload.</p>

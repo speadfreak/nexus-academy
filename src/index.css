@@ -5,7 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", "Noto Sans Ethiopic", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", "Noto Sans Ethiopic", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -43,121 +44,190 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ═══════════════════════════════════════════════════════════════════
+     MERIDIAN PALETTE REMAP — the rebrand lever.
+     The frontend hardcodes Tailwind hue utilities (amber/emerald/rose/
+     teal/violet) in ~4,000 places across every page. Rather than touch
+     148k lines, we re-anchor those hue scales to the new identity here:
+     every text-amber-300 / bg-emerald-400 / border-rose-400 in the app
+     now renders in the new palette automatically, with the same
+     lightness curve so contrast relationships are preserved.
+     gold (was amber) · forest (was emerald) · terracotta (was rose)
+     deep-teal (was teal) · plum (was violet)
+     ═══════════════════════════════════════════════════════════════════ */
+  --color-amber-50: oklch(0.982 0.02 90);
+  --color-amber-100: oklch(0.958 0.052 88);
+  --color-amber-200: oklch(0.918 0.104 85);
+  --color-amber-300: oklch(0.868 0.146 82);
+  --color-amber-400: oklch(0.802 0.152 78);
+  --color-amber-500: oklch(0.738 0.146 72);
+  --color-amber-600: oklch(0.652 0.136 65);
+  --color-amber-700: oklch(0.552 0.122 60);
+  --color-amber-800: oklch(0.47 0.102 58);
+  --color-amber-900: oklch(0.41 0.084 58);
+  --color-amber-950: oklch(0.28 0.058 58);
+  --color-emerald-50: oklch(0.975 0.02 152);
+  --color-emerald-100: oklch(0.945 0.05 152);
+  --color-emerald-200: oklch(0.9 0.09 153);
+  --color-emerald-300: oklch(0.85 0.125 153);
+  --color-emerald-400: oklch(0.762 0.148 152);
+  --color-emerald-500: oklch(0.688 0.14 152);
+  --color-emerald-600: oklch(0.598 0.125 152);
+  --color-emerald-700: oklch(0.508 0.106 152);
+  --color-emerald-800: oklch(0.43 0.088 152);
+  --color-emerald-900: oklch(0.375 0.073 152);
+  --color-emerald-950: oklch(0.26 0.05 152);
+  --color-rose-50: oklch(0.975 0.015 40);
+  --color-rose-100: oklch(0.945 0.04 40);
+  --color-rose-200: oklch(0.9 0.075 40);
+  --color-rose-300: oklch(0.845 0.105 40);
+  --color-rose-400: oklch(0.755 0.132 38);
+  --color-rose-500: oklch(0.672 0.14 36);
+  --color-rose-600: oklch(0.585 0.13 34);
+  --color-rose-700: oklch(0.5 0.112 33);
+  --color-rose-800: oklch(0.435 0.093 33);
+  --color-rose-900: oklch(0.38 0.078 33);
+  --color-rose-950: oklch(0.27 0.054 33);
+  --color-teal-50: oklch(0.975 0.015 185);
+  --color-teal-100: oklch(0.945 0.04 185);
+  --color-teal-200: oklch(0.9 0.07 185);
+  --color-teal-300: oklch(0.845 0.095 185);
+  --color-teal-400: oklch(0.75 0.115 184);
+  --color-teal-500: oklch(0.66 0.12 183);
+  --color-teal-600: oklch(0.575 0.108 182);
+  --color-teal-700: oklch(0.49 0.09 182);
+  --color-teal-800: oklch(0.425 0.075 182);
+  --color-teal-900: oklch(0.37 0.062 182);
+  --color-teal-950: oklch(0.26 0.043 182);
+  --color-violet-50: oklch(0.975 0.012 340);
+  --color-violet-100: oklch(0.945 0.032 340);
+  --color-violet-200: oklch(0.9 0.06 338);
+  --color-violet-300: oklch(0.845 0.09 336);
+  --color-violet-400: oklch(0.745 0.125 334);
+  --color-violet-500: oklch(0.66 0.135 332);
+  --color-violet-600: oklch(0.575 0.125 330);
+  --color-violet-700: oklch(0.49 0.108 328);
+  --color-violet-800: oklch(0.425 0.09 328);
+  --color-violet-900: oklch(0.37 0.075 328);
+  --color-violet-950: oklch(0.26 0.052 328);
 }
 
-/* CHANGE VALUES FOR THEME — Learnyx Academy technical theme.
+/* CHANGE VALUES FOR THEME — Learnyx Academy · MERIDIAN identity.
    Light is the default (html gets the theme class from ThemeProvider).
-   Dark theme = "OBSIDIAN STUDY HALL": warm almost-black with charcoal +
-   espresso surfaces, antique gold identity, champagne text, muted academic
-   sage for success — a private library at night, not a blue AI dashboard. */
+   Light = "HIGHLAND PAPER": warm ivory paper, deep forest-ink text,
+   heritage gold identity, terracotta urgency — editorial, print-like,
+   unmistakably Ethiopian-modern. Not a gray SaaS dashboard.
+   Dark = "HIGHLAND NIGHT": deep green-black (the Ethiopian highlands
+   after dusk), moss-charcoal surfaces, the same antique gold identity,
+   champagne text — continuity between modes, not an inversion. */
 :root {
-  --radius: 0.75rem;
-  --premium: oklch(0.6 0.13 72);
-  --background: oklch(0.972 0.006 250);
-  --foreground: oklch(0.23 0.022 258);
-  --card: oklch(1 0 0 / 0.82);
-  --card-foreground: oklch(0.23 0.022 258);
-  --popover: oklch(1 0 0 / 0.97);
-  --popover-foreground: oklch(0.23 0.022 258);
-  --primary: oklch(0.62 0.20 65);
-  --primary-foreground: oklch(0.98 0.005 80);
-  --secondary: oklch(0.925 0.008 250);
-  --secondary-foreground: oklch(0.3 0.03 255);
-  --muted: oklch(0.935 0.007 250);
-  --muted-foreground: oklch(0.47 0.025 255);
-  --accent: oklch(0.92 0.035 75);
-  --accent-foreground: oklch(0.35 0.06 60);
-  --destructive: oklch(0.55 0.2 24);
-  --border: oklch(0.875 0.012 255);
-  --input: oklch(0.885 0.012 255);
-  --ring: oklch(0.62 0.20 65 / 0.4);
-  --chart-1: oklch(0.72 0.16 80);
-  --chart-2: oklch(0.62 0.13 200);
-  --chart-3: oklch(0.58 0.15 285);
-  --chart-4: oklch(0.6 0.14 160);
-  --chart-5: oklch(0.55 0.16 232);
-  --sidebar: oklch(0.95 0.007 250 / 0.85);
-  --sidebar-foreground: oklch(0.23 0.022 258);
-  --sidebar-primary: oklch(0.62 0.20 65);
-  --sidebar-primary-foreground: oklch(0.98 0.005 80);
-  --sidebar-accent: oklch(0.92 0.035 75);
-  --sidebar-accent-foreground: oklch(0.35 0.06 60);
-  --sidebar-border: oklch(0.875 0.012 255);
-  --sidebar-ring: oklch(0.62 0.20 65 / 0.4);
+  --radius: 0.85rem;
+  --premium: oklch(0.62 0.125 72);
+  --background: oklch(0.977 0.011 95);
+  --foreground: oklch(0.245 0.02 155);
+  --card: oklch(0.995 0.004 95 / 0.88);
+  --card-foreground: oklch(0.245 0.02 155);
+  --popover: oklch(0.995 0.004 95 / 0.97);
+  --popover-foreground: oklch(0.245 0.02 155);
+  --primary: oklch(0.47 0.09 155);
+  --primary-foreground: oklch(0.98 0.01 100);
+  --secondary: oklch(0.94 0.014 100);
+  --secondary-foreground: oklch(0.32 0.03 155);
+  --muted: oklch(0.945 0.01 95);
+  --muted-foreground: oklch(0.475 0.02 150);
+  --accent: oklch(0.935 0.028 110);
+  --accent-foreground: oklch(0.36 0.055 110);
+  --destructive: oklch(0.545 0.15 32);
+  --border: oklch(0.895 0.014 110);
+  --input: oklch(0.905 0.012 110);
+  --ring: oklch(0.47 0.09 155 / 0.4);
+  --chart-1: oklch(0.65 0.13 75);
+  --chart-2: oklch(0.55 0.1 155);
+  --chart-3: oklch(0.6 0.11 38);
+  --chart-4: oklch(0.58 0.09 185);
+  --chart-5: oklch(0.55 0.1 330);
+  --sidebar: oklch(0.962 0.012 100 / 0.92);
+  --sidebar-foreground: oklch(0.245 0.02 155);
+  --sidebar-primary: oklch(0.47 0.09 155);
+  --sidebar-primary-foreground: oklch(0.98 0.01 100);
+  --sidebar-accent: oklch(0.935 0.028 110);
+  --sidebar-accent-foreground: oklch(0.36 0.055 110);
+  --sidebar-border: oklch(0.895 0.014 110);
+  --sidebar-ring: oklch(0.47 0.09 155 / 0.4);
 }
 
 .light {
-  --background: oklch(0.972 0.006 250);
-  --foreground: oklch(0.23 0.022 258);
-  --card: oklch(1 0 0 / 0.82);
-  --card-foreground: oklch(0.23 0.022 258);
-  --popover: oklch(1 0 0 / 0.97);
-  --popover-foreground: oklch(0.23 0.022 258);
-  --primary: oklch(0.62 0.20 65);
-  --primary-foreground: oklch(0.98 0.005 80);
-  --secondary: oklch(0.925 0.008 250);
-  --secondary-foreground: oklch(0.3 0.03 255);
-  --muted: oklch(0.935 0.007 250);
-  --muted-foreground: oklch(0.47 0.025 255);
-  --accent: oklch(0.92 0.035 75);
-  --accent-foreground: oklch(0.35 0.06 60);
-  --destructive: oklch(0.55 0.2 24);
-  --border: oklch(0.875 0.012 255);
-  --input: oklch(0.885 0.012 255);
-  --ring: oklch(0.62 0.20 65 / 0.4);
-  --chart-1: oklch(0.72 0.16 80);
-  --chart-2: oklch(0.62 0.13 200);
-  --chart-3: oklch(0.58 0.15 285);
-  --chart-4: oklch(0.6 0.14 160);
-  --chart-5: oklch(0.55 0.16 232);
-  --sidebar: oklch(0.95 0.007 250 / 0.85);
-  --sidebar-foreground: oklch(0.23 0.022 258);
-  --sidebar-primary: oklch(0.62 0.20 65);
-  --sidebar-primary-foreground: oklch(0.98 0.005 80);
-  --sidebar-accent: oklch(0.92 0.035 75);
-  --sidebar-accent-foreground: oklch(0.35 0.06 60);
-  --sidebar-border: oklch(0.875 0.012 255);
-  --sidebar-ring: oklch(0.62 0.20 65 / 0.4);
+  --background: oklch(0.977 0.011 95);
+  --foreground: oklch(0.245 0.02 155);
+  --card: oklch(0.995 0.004 95 / 0.88);
+  --card-foreground: oklch(0.245 0.02 155);
+  --popover: oklch(0.995 0.004 95 / 0.97);
+  --popover-foreground: oklch(0.245 0.02 155);
+  --primary: oklch(0.47 0.09 155);
+  --primary-foreground: oklch(0.98 0.01 100);
+  --secondary: oklch(0.94 0.014 100);
+  --secondary-foreground: oklch(0.32 0.03 155);
+  --muted: oklch(0.945 0.01 95);
+  --muted-foreground: oklch(0.475 0.02 150);
+  --accent: oklch(0.935 0.028 110);
+  --accent-foreground: oklch(0.36 0.055 110);
+  --destructive: oklch(0.545 0.15 32);
+  --border: oklch(0.895 0.014 110);
+  --input: oklch(0.905 0.012 110);
+  --ring: oklch(0.47 0.09 155 / 0.4);
+  --chart-1: oklch(0.65 0.13 75);
+  --chart-2: oklch(0.55 0.1 155);
+  --chart-3: oklch(0.6 0.11 38);
+  --chart-4: oklch(0.58 0.09 185);
+  --chart-5: oklch(0.55 0.1 330);
+  --sidebar: oklch(0.962 0.012 100 / 0.92);
+  --sidebar-foreground: oklch(0.245 0.02 155);
+  --sidebar-primary: oklch(0.47 0.09 155);
+  --sidebar-primary-foreground: oklch(0.98 0.01 100);
+  --sidebar-accent: oklch(0.935 0.028 110);
+  --sidebar-accent-foreground: oklch(0.36 0.055 110);
+  --sidebar-border: oklch(0.895 0.014 110);
+  --sidebar-ring: oklch(0.47 0.09 155 / 0.4);
 }
 
-/* OBSIDIAN STUDY HALL — the dark theme.
-   bg #0B0A08 · surface-1 #12110E (sidebar) · surface-2 #171511 (cards)
-   surface-3 #1D1A15 (elevated) · modal #211E17 · border #302B22 / soft #252119
-   gold #E6A72E · bright #F4C45F · champagne #F7E3AD · dark-gold #8A641F
-   text #F4F0E7 / #B9B2A4 / #777165 · sage #8DA67D · teal #5F9189
-   warning #D08B4A · danger #B85C4A */
+/* HIGHLAND NIGHT — the dark theme.
+   bg #0D120E (green-black highlands at dusk) · surface-1 #121813 (sidebar)
+   surface-2 #161D17 (cards) · surface-3 #1C241D (elevated) · modal #20281F
+   border #2E382C / soft #26302A · gold #E6A72E · bright #F4C45F
+   champagne #F7E3AD · text #F4F0E7 / #ADB5A6 / #7A8274 · moss #8FAE8B */
 .dark {
   --premium: #F4C45F;
-  --background: #0B0A08;
+  --background: #0D120E;
   --foreground: #F4F0E7;
-  --card: rgb(23 21 17 / 0.92);            /* #171511 glass */
+  --card: rgb(22 29 23 / 0.92);            /* #161D17 glass */
   --card-foreground: #F4F0E7;
-  --popover: rgb(29 26 21 / 0.98);         /* #1D1A15 */
+  --popover: rgb(28 36 29 / 0.98);         /* #1C241D */
   --popover-foreground: #F4F0E7;
   --primary: #E6A72E;
-  --primary-foreground: #1A1408;
-  --secondary: #1D1A15;
+  --primary-foreground: #171204;
+  --secondary: #1C241D;
   --secondary-foreground: #F4F0E7;
-  --muted: #171511;
-  --muted-foreground: #B9B2A4;
-  --accent: #211E17;
+  --muted: #161D17;
+  --muted-foreground: #ADB5A6;
+  --accent: #20281F;
   --accent-foreground: #F7E3AD;
-  --destructive: #B85C4A;
-  --border: #302B22;
-  --input: #252119;
+  --destructive: #C0654F;
+  --border: #2E382C;
+  --input: #26302A;
   --ring: rgb(230 167 46 / 0.45);
   --chart-1: #E6A72E;                      /* gold */
-  --chart-2: #8DA67D;                      /* academic sage */
-  --chart-3: #81749A;                      /* muted violet */
-  --chart-4: #5F9189;                      /* muted teal */
+  --chart-2: #8FAE8B;                      /* highland moss */
+  --chart-3: #A57F8D;                      /* plum */
+  --chart-4: #5F9189;                      /* deep teal */
   --chart-5: #D89A35;                      /* warm amber */
-  --sidebar: rgb(18 17 14 / 0.94);         /* #12110E */
+  --sidebar: rgb(18 24 19 / 0.94);         /* #121813 */
   --sidebar-foreground: #F4F0E7;
   --sidebar-primary: #E6A72E;
-  --sidebar-primary-foreground: #1A1408;
-  --sidebar-accent: #211E17;
+  --sidebar-primary-foreground: #171204;
+  --sidebar-accent: #20281F;
   --sidebar-accent-foreground: #F7E3AD;
-  --sidebar-border: #252119;
+  --sidebar-border: #26302A;
   --sidebar-ring: rgb(230 167 46 / 0.45);
 }
 
@@ -174,9 +244,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(52rem 36rem at 88% -8%, rgb(230 167 46 / 0.055), transparent 62%),
-    radial-gradient(44rem 32rem at -8% 14%, rgb(216 154 53 / 0.04), transparent 58%),
-    radial-gradient(38rem 28rem at 50% 108%, rgb(138 100 31 / 0.035), transparent 62%);
+    radial-gradient(52rem 36rem at 88% -8%, rgb(143 174 139 / 0.055), transparent 62%),
+    radial-gradient(44rem 32rem at -8% 14%, rgb(230 167 46 / 0.045), transparent 58%),
+    radial-gradient(38rem 28rem at 50% 108%, rgb(58 84 62 / 0.05), transparent 62%);
 }
 body {
   background-color: var(--background);
@@ -197,18 +267,18 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Light-mode background: soft warm amber washes instead of cool blue glows.
+/* Light-mode background: warm paper washes — faint gold sun + highland green.
    Same fixed-layer strategy as the dark washes above (paint once, never
    repaint during scroll). */
 .light body::before {
   background-image:
-    radial-gradient(52rem 36rem at 88% -8%, oklch(0.7 0.1 80 / 0.08), transparent 62%),
-    radial-gradient(44rem 32rem at -8% 14%, oklch(0.65 0.08 70 / 0.06), transparent 58%),
-    radial-gradient(38rem 28rem at 50% 108%, oklch(0.6 0.08 60 / 0.05), transparent 62%);
+    radial-gradient(52rem 36rem at 88% -8%, oklch(0.8 0.09 95 / 0.1), transparent 62%),
+    radial-gradient(44rem 32rem at -8% 14%, oklch(0.75 0.07 152 / 0.07), transparent 58%),
+    radial-gradient(38rem 28rem at 50% 108%, oklch(0.7 0.06 70 / 0.06), transparent 62%);
 }
 
 ::selection {
-  background: oklch(0.78 0.15 80 / 0.35);
+  background: oklch(0.82 0.12 95 / 0.4);
   color: var(--foreground);
 }
 
@@ -240,9 +310,9 @@ html {
 .light .text-gradient {
   background: linear-gradient(
     118deg,
-    oklch(0.55 0.16 75),
-    oklch(0.52 0.14 65) 55%,
-    oklch(0.50 0.12 55)
+    oklch(0.5 0.1 155),
+    oklch(0.52 0.115 75) 55%,
+    oklch(0.5 0.1 60)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -456,26 +526,28 @@ html {
 .light .hover\:bg-black\/30:hover { background-color: rgb(0 0 0 / 0.08); }
 
 /* ── Text color overrides for -300/-200 suffix (dark-mode-optimized colors) ── */
-.light .text-amber-300  { color: rgb(180 120 20); }
-.light .text-amber-200  { color: rgb(161 98 7); }
-.light .text-emerald-300 { color: rgb(5 122 85); }
-.light .text-emerald-200 { color: rgb(4 105 70); }
-.light .text-sky-300     { color: rgb(7 89 133); }
-.light .text-violet-300  { color: rgb(109 40 217); }
-.light .text-orange-300  { color: rgb(194 65 12); }
-.light .text-rose-300    { color: rgb(190 18 60); }
-.light .text-cyan-300  { color: rgb(8 145 178); }
-/* Obsidian rebrand: teal replaced cyan — keep light mode legible (raw teal-300/400 are mint-bright on white). */
-.light .text-teal-200  { color: rgb(14 116 106); }
-.light .text-teal-300  { color: rgb(13 148 136); }
-.light .text-teal-400  { color: rgb(15 118 110); }
-.light .hover\:text-teal-300:hover { color: rgb(13 148 136); }
-.light .text-amber-300\/70  { color: rgb(180 120 20 / 0.7); }
+/* Meridian rebrand: the raw -200/-300 scale steps of the remapped hues are
+   still paper-bright, so keep the light-mode legibility overrides — now
+   anchored to the NEW hues (gold / forest / terracotta / plum). */
+.light .text-amber-300  { color: oklch(0.52 0.115 62); }
+.light .text-amber-200  { color: oklch(0.47 0.1 60); }
+.light .text-emerald-300 { color: oklch(0.46 0.095 152); }
+.light .text-emerald-200 { color: oklch(0.42 0.085 152); }
+.light .text-sky-300     { color: oklch(0.45 0.09 240); }
+.light .text-violet-300  { color: oklch(0.44 0.1 330); }
+.light .text-orange-300  { color: oklch(0.5 0.12 55); }
+.light .text-rose-300    { color: oklch(0.47 0.105 35); }
+.light .text-cyan-300  { color: oklch(0.45 0.085 200); }
+.light .text-teal-200  { color: oklch(0.44 0.08 182); }
+.light .text-teal-300  { color: oklch(0.46 0.085 182); }
+.light .text-teal-400  { color: oklch(0.44 0.075 182); }
+.light .hover\:text-teal-300:hover { color: oklch(0.46 0.085 182); }
+.light .text-amber-300\/70  { color: oklch(0.52 0.115 62 / 0.75); }
 .light .text-white\/50    { color: rgb(100 116 139); }
 .light .text-white\/60    { color: rgb(71 85 105); }
 .light .text-white\/70    { color: rgb(51 65 85); }
 .light .text-white\/80    { color: rgb(30 41 59); }
-.light .hover\:text-amber-300:hover { color: rgb(180 120 20); }
+.light .hover\:text-amber-300:hover { color: oklch(0.52 0.115 62); }
 
 /* ═══════════════════════════════════════════════════════════════════════
    PRIORITY 1: PREMIUM DESIGN SYSTEM — DEPTH PASS
@@ -2727,3 +2799,113 @@ html.light :is(.admin-surface, .cmdos-dark-scope) .bg-\[\#141210\]\/97,
 html.light .cmdos-dark-scope.bg-\[\#141210\]\/97 {
   background-color: rgb(255 253 248 / 0.97);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MERIDIAN SIGNATURE LAYER — the new identity utilities
+   Editorial display type · Meskel lattice motif · film grain · reveals
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Editorial display face — headlines, hero statements, marketing.
+   Fraunces carries the premium editorial voice; Noto Sans Ethiopic rides
+   along so Amharic/Tigrigna headlines render in the same rhythm. */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Ge'ez script quality: when the active language is Amharic/Afaan Oromoo/
+   Tigrigna, Ethiopic glyphs come from Noto Sans Ethiopic (listed in
+   --font-sans fallbacks). The documentElement lang attribute is set by
+   useLanguage, so this is zero-JS when unset. */
+html[lang="am"], html[lang="om"], html[lang="ti"] {
+  --ethiopic-strength: 1;
+}
+
+/* Signature motif — "Meskel lattice": a barely-there diamond cross-hatch
+   inspired by the Meskel Demera lattice work. Used on public heroes,
+   section headers and premium surfaces. GPU-cheap: two repeating linear
+   gradients painted once per layer, no repaint on scroll. */
+.pattern-meskel {
+  position: relative;
+}
+.pattern-meskel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(45deg, var(--meskel-line, rgb(230 167 46 / 0.05)) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(-45deg, var(--meskel-line, rgb(230 167 46 / 0.05)) 0 1px, transparent 1px 28px);
+  mask-image: radial-gradient(120% 100% at 50% 0%, black 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 0%, black 30%, transparent 100%);
+}
+.light .pattern-meskel::before {
+  --meskel-line: rgb(58 84 62 / 0.05);
+}
+
+/* Film grain — the cinematic texture. Single fixed pseudo-element with an
+   SVG feTurbulence data-URI; opacity tuned per theme. respects
+   .reduce-motion (it is static by nature). */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+.dark .grain::after { opacity: 0.07; }
+
+/* Scroll reveals — IntersectionObserver adds .is-revealed. Transform +
+   opacity only; fully disabled under reduce-motion. */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+html.reduce-motion .reveal { opacity: 1; transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Editorial hero display — the big cinematic statements */
+.hero-display {
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  font-variation-settings: "SOFT" 40, "WONK" 1;
+}
+
+/* Editorial underline — gold brush stroke under key words */
+.brush-underline {
+  background-image: linear-gradient(104deg, rgb(230 167 46 / 0.35), rgb(230 167 46 / 0.12));
+  background-repeat: no-repeat;
+  background-size: 100% 0.32em;
+  background-position: 0 88%;
+}
+
+/* Signature CTA — the primary action gets the gold→green cinematic sweep */
+.cta-signature {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cta-signature::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.25) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cta-signature:hover::after {
+  transform: translateX(120%);
+}
+html.reduce-motion .cta-signature::after { display: none; }
