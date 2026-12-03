@@ -1,29 +1,37 @@
 // ═══════════════════════════════════════════════════════════════════════
-// Settings — THE LEARNYX CONTROL CENTER
-// ═══════════════════════════════════════════════════════════════════════
-// Not "a page containing settings" — the control center for a student's
-// entire Learnyx experience. Desktop architecture:
+// SettingsDesk — /settings (Wave 4 rebuild, MERIDIAN identity)
 //
-//   ┌────────────┬──────────────────────────────┬──────────────────┐
-//   │ SETTINGS   │  active section content      │  YOUR LEARNYX    │
-//   │ sticky nav │  (one section at a time,     │  live summary    │
-//   │ 6 groups   │   deep-linked via ?s=)       │  (xl+ only)      │
-//   │ 14 items   │                              │                  │
-//   └────────────┴──────────────────────────────┴──────────────────┘
+// The Control Center, rebuilt: desktop = grouped sticky nav rail + one
+// deep-linked section (?s=, same ids as the old page); mobile = the full
+// nav as chips + ALL sections stacked as cards. Every control from the old
+// long-form page survives, wired to the SAME calls and the SAME storage:
 //
-// Every control from the old long-form page survives — reorganized into
-// Account / Learning / Experience / Notifications / Connect / Data —
-// plus new Control Center sections: AI Tutor preferences, Reader
-// defaults, Notification reminders (real backend), Accessibility, and
-// Storage & export. Honesty rule: a toggle only ships if something
-// actually reads it (backend mutation or localStorage the app applies).
+//   profile.getProfile            (shared AppBootstrap subscription)
+//   subscriptions.getSubscriptionStatus
+//   profile.updateProfile         { displayName | themePreference | stream | gradeLevel }
+//   profile.generateAvatarUploadUrl + profile.setAvatar { storageId }
+//   profile.setUsername           { username } → { ok, username }
+//   reminders.getReminderSettings / reminders.updateReminderSettings
+//   telegram.getMyTelegramLink / startTelegramLink / unlinkMyTelegram
+//   marketing.getMyReferralCode / getOrCreateReferralCode / getMyReferralStats
+//   telegramActions.sendContactMessage { name?, email, category, message }
+//   studySessions.getStreak / getRecentSessions / getWeekActivity
+//   bookmarks.getMyBookmarkIds · ai.listConversations · xp.getMyLevel
+//
+//   lib/prefs.ts (localStorage, exact keys preserved):
+//     loadTutorPrefs/saveTutorPrefs      → learnyx:settings:tutor + the
+//                                          tutor's own learnyx.tutor.* keys
+//     loadReaderPrefs/saveReaderPrefs    → learnyx:settings:reader
+//     loadA11yPrefs/saveA11yPrefs + applyA11yPrefs (applySavedA11yPrefs
+//                                          integration — applies live)
+//     loadQuietHours/saveQuietHours      → learnyx:settings:quiet-hours
 // ═══════════════════════════════════════════════════════════════════════
 
 import { api } from "@/convex/_generated/api";
 import { useAppBootstrap } from "@/components/AppBootstrap";
 import { STREAM_LABELS } from "@/convex/constants";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Accessibility,
   Atom,
@@ -56,10 +64,9 @@ import {
   Music,
   RefreshCw,
   Send,
-  Send as TelegramIcon,
+  Shield,
   ShieldCheck,
   Share2,
-  Shield,
   Sparkles,
   Sun,
   Timer,
@@ -91,7 +98,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme, type ThemeChoice } from "@/components/theme-provider";
-import { useFriendlyError, errorMessage } from "@/lib/errors";
+import { useFriendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { useTour } from "@/components/tour";
 import { lastNDayWindows } from "@/lib/dates";
@@ -111,6 +118,7 @@ import {
   type TextScale,
   type QuietHours,
 } from "@/lib/prefs";
+import { PageHeader, ProgressBar } from "@/components/ds/app";
 
 // Two streams only. English, Mathematics and the SAT are sat by every
 // candidate, so they're shown inside both tracks — never as a third choice.
@@ -121,7 +129,7 @@ const STREAM_OPTIONS = [
   { id: "social", icon: Landmark, label: "Social Science", subjects: "History · Geography · Economics" },
 ] as const;
 
-// ─── Navigation model ───────────────────────────────────────────────────
+// ── Navigation model (same section ids as the old page) ─────────────────
 
 type SectionId =
   | "profile" | "membership" | "security"
@@ -131,7 +139,11 @@ type SectionId =
   | "music" | "referrals" | "help"
   | "data-privacy";
 
-const NAV_GROUPS: { id: string; label: string; items: { id: SectionId; icon: typeof UserRound; title: string; blurb: string }[] }[] = [
+const NAV_GROUPS: {
+  id: string;
+  label: string;
+  items: { id: SectionId; icon: typeof UserRound; title: string; blurb: string }[];
+}[] = [
   {
     id: "account",
     label: "Account",
@@ -201,29 +213,27 @@ const SECTION_META: Record<SectionId, { eyebrow: string; title: string; blurb: s
   "data-privacy": { eyebrow: "data · privacy", title: "Storage & export", blurb: "What Learnyx keeps, and what you can take." },
 };
 
-// ─── Shared micro-components ────────────────────────────────────────────
+// ── Shared micro-components ──────────────────────────────────────────────
+
+/** Normalize list-shaped "empty" payloads (harness `?state=empty`) to null. */
+function obj<T>(v: T | undefined | null | unknown[]): T | null | undefined {
+  if (Array.isArray(v)) return null;
+  return v as T | null | undefined;
+}
 
 /** Section card shell — quiet panel, consistent header. */
-function SectionCard({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("glass-panel rounded-2xl p-5 sm:p-6", className)}>{children}</div>
-  );
+function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("glass-panel rounded-2xl p-5 sm:p-6", className)}>{children}</div>;
 }
 
 /** Gold "// eyebrow" header used by every inner card. */
 function CardEyebrow({ icon: Icon, label }: { icon: typeof UserRound; label: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="size-4" />
+      <div className="flex size-8 items-center justify-center rounded-lg bg-amber-400/12 text-amber-300">
+        <Icon className="size-4" aria-hidden />
       </div>
-      <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
+      <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
         // {label}
       </p>
     </div>
@@ -232,7 +242,7 @@ function CardEyebrow({ icon: Icon, label }: { icon: typeof UserRound; label: str
 
 /**
  * Save button with the Control Center micro-interaction:
- * Save → spinner → "✓ Saved" with a soft gold pulse → back to idle.
+ * Save → spinner → "✓ Saved" with a soft pulse → back to idle.
  */
 function SaveButton({
   onSave,
@@ -262,16 +272,16 @@ function SaveButton({
     <Button
       className={cn(
         "interactive-press h-10 shrink-0 rounded-xl",
-        state === "saved" && "saved-pulse border border-primary/40 bg-primary/15 text-primary",
+        state === "saved" && "saved-pulse border border-amber-400/40 bg-amber-400/15 text-amber-300",
         className,
       )}
       onClick={() => void handleClick()}
       disabled={disabled || state === "saving" || state === "saved"}
     >
       {state === "saving" ? (
-        <Loader2 className="size-4 animate-spin" />
+        <Loader2 className="size-4 animate-spin" aria-hidden />
       ) : state === "saved" ? (
-        <Check className="size-4" />
+        <Check className="size-4" aria-hidden />
       ) : null}
       {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : label}
     </Button>
@@ -299,17 +309,17 @@ function ChoiceTile({
       aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
-        "interactive-press relative cursor-pointer overflow-hidden rounded-xl border p-4 text-left",
+        "interactive-press relative cursor-pointer overflow-hidden rounded-xl border p-4 text-left transition-colors",
         active
-          ? "choice-sweep border-primary/50 bg-primary/10 shadow-[inset_0_0_0_1px_rgb(251,191,36/0.12),0_8px_24px_-18px_rgb(251,191,36/0.8)]"
-          : "border-border/60 bg-card/40 hover:border-primary/30 hover:bg-card/70",
+          ? "choice-sweep border-amber-400/50 bg-amber-400/10 shadow-[inset_0_0_0_1px_rgb(251,191,36/0.12),0_8px_24px_-18px_rgb(251,191,36/0.8)]"
+          : "border-border/60 bg-card/40 hover:border-amber-400/30 hover:bg-card/70",
         className,
       )}
     >
       {children}
       {active && (
-        <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-3" />
+        <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-amber-400 text-black">
+          <Check className="size-3" aria-hidden />
         </span>
       )}
     </button>
@@ -381,7 +391,7 @@ function Segmented<T extends string>({
             className={cn(
               "interactive-press flex-1 cursor-pointer rounded-lg px-3 py-2 text-center text-xs font-semibold transition-colors",
               active
-                ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_rgb(251,191,36/0.25)]"
+                ? "bg-amber-400/15 text-amber-300 shadow-[inset_0_0_0_1px_rgb(251,191,36/0.25)]"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -393,17 +403,39 @@ function Segmented<T extends string>({
   );
 }
 
+// ── Profile / member shapes (structural, mirrors backend docs) ──────────
+
+type ProfileShape = {
+  displayName?: string | null;
+  name?: string | null;
+  email?: string | null;
+  username?: string | null;
+  avatarUrl?: string | null;
+  stream?: string | null;
+  gradeLevel?: number | null;
+} | null | undefined;
+
+type SubscriptionShape = {
+  status?: string;
+  planTier?: string;
+  trialDaysRemaining?: number;
+  needsUpgrade?: boolean;
+  currentPeriodEnd?: number | null;
+} | null | undefined;
+
 // ═══════════════════════════════════════════════════════════════════════
-// MAIN — the Control Center
+// SettingsDesk
 // ═══════════════════════════════════════════════════════════════════════
 
-export default function Settings() {
+export default function SettingsDesk() {
   const friendlyError = useFriendlyError();
   const { t } = useTranslation(["settings", "common"]);
   const { user, signOut } = useAuth();
   const { theme, themeChoice, setTheme } = useTheme();
   const { profile } = useAppBootstrap(); // shared subscription (AppBootstrap)
-  const subscription = useQuery(api.subscriptions.getSubscriptionStatus);
+  const subscription = obj(
+    useQuery(api.subscriptions.getSubscriptionStatus, {}) as SubscriptionShape,
+  );
   const updateProfile = useMutation(api.profile.updateProfile);
   const generateAvatarUploadUrl = useMutation(api.profile.generateAvatarUploadUrl);
   const setAvatar = useMutation(api.profile.setAvatar);
@@ -411,32 +443,62 @@ export default function Settings() {
   const navigate = useNavigate();
   const { startTour } = useTour();
 
-  // ── Active section (deep-linkable via ?s=) ──
+  // ── Desktop layout flag (nav rail + single section vs stacked cards) ──
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window === "undefined"
+      ? true
+      : window.matchMedia("(min-width: 1024px)").matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  // ── Active section (deep-linkable via ?s= — desktop only) ──
   const [searchParams, setSearchParams] = useSearchParams();
   const rawSection = searchParams.get("s") as SectionId | null;
   const active: SectionId =
     rawSection && SECTION_META[rawSection] ? rawSection : "profile";
   const setActive = (id: SectionId) => {
-    setSearchParams(
-      { s: id },
-      { replace: true, preventScrollReset: true },
-    );
+    setSearchParams({ s: id }, { replace: true, preventScrollReset: true });
     // Native scrolling by design (no scroll hijacking) — a plain instant
     // jump keeps section swaps deterministic and instant.
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  const jumpToSection = (id: SectionId) => {
+    // Mobile: every section is rendered stacked — chips anchor-scroll.
+    const el = document.getElementById(`settings-${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActive(id);
+  };
+
   // ── Live data for the quick bar + YOUR LEARNYX panel ──
-  const streak = useQuery(api.studySessions.getStreak, {});
-  const level = useQuery(api.xp.getMyLevel, {});
-  const bookmarkIds = useQuery(api.bookmarks.getMyBookmarkIds, {});
-  const reminderSettings = useQuery(api.reminders.getReminderSettings, {});
-  const conversations = useQuery(api.ai.listConversations, {});
-  const recentSessions = useQuery(api.studySessions.getRecentSessions, { limit: 1 });
+  const streak = obj(
+    useQuery(api.studySessions.getStreak, {}) as
+      | { currentStreak: number; longestStreak: number; totalHoursStudied: number }
+      | null,
+  );
+  const level = obj(
+    useQuery(api.xp.getMyLevel, {}) as { currentLevel: number; totalXp: number } | null,
+  );
+  const bookmarkIds = useQuery(api.bookmarks.getMyBookmarkIds, {}) as string[] | undefined;
+  const reminderSettings = obj(
+    useQuery(api.reminders.getReminderSettings, {}) as
+      | { enabled: boolean; hour: number; pendingReminder: boolean }
+      | null,
+  );
+  const conversations = useQuery(api.ai.listConversations, {}) as unknown[] | undefined;
+  const recentSessions = useQuery(api.studySessions.getRecentSessions, { limit: 1 }) as
+    | Array<{ subjectName: string; startedAt: number }>
+    | undefined;
   const weekDays = useMemo(() => lastNDayWindows(7), []);
-  const weekActivity = useQuery(api.studySessions.getWeekActivity, {
-    days: weekDays as never,
-  });
+  const weekActivity = useQuery(
+    api.studySessions.getWeekActivity,
+    { days: weekDays as never },
+  ) as Array<{ hours: number }> | undefined;
   const updateReminderSettings = useMutation(api.reminders.updateReminderSettings);
 
   const weekHours = useMemo<number | null>(
@@ -478,6 +540,8 @@ export default function Settings() {
     setA11y((prev) => {
       const next = { ...prev, ...patch };
       saveA11yPrefs(next);
+      // Same application path as applySavedA11yPrefs() at boot — changes
+      // hit the live document immediately.
       applyA11yPrefs(next);
       return next;
     });
@@ -524,7 +588,8 @@ export default function Settings() {
       });
       if (!response.ok) throw new Error("Could not upload the image.");
       const raw = await response.json();
-      const storageId: string = raw?.storageId ?? raw?.fileId ?? Object.values(raw)[0] as string;
+      const storageId: string =
+        raw?.storageId ?? raw?.fileId ?? (Object.values(raw)[0] as string);
       if (!storageId) throw new Error("Upload response missing storage ID.");
       await setAvatar({ storageId });
       toast.success("Avatar updated.");
@@ -618,30 +683,139 @@ export default function Settings() {
       .catch((error) => toast.error(friendlyError(error, "Could not update reminders.")));
   };
 
+  // ── All section content, shared by desktop (one at a time) and mobile
+  //    (stacked). Every section is rendered from the same functions so the
+  //    two layouts can never drift apart.
+  const renderSection = (id: SectionId) => {
+    switch (id) {
+      case "profile":
+        return (
+          <ProfileSection
+            key={id}
+            profile={profile as ProfileShape}
+            user={user}
+            initials={initials}
+            uploadingAvatar={uploadingAvatar}
+            fileInputRef={fileInputRef}
+            onAvatar={handleAvatar}
+            displayName={displayName}
+            setDisplayName={setDisplayName}
+            nameDirty={nameDirty}
+            setNameDirty={setNameDirty}
+            onSaveName={handleSaveName}
+            username={username}
+            setUsernameValue={setUsernameValue}
+            usernameDirty={usernameDirty}
+            setUsernameDirty={setUsernameDirty}
+            usernameError={usernameError}
+            setUsernameError={setUsernameError}
+            onSaveUsername={handleSaveUsername}
+            onOpenShare={() => setShareOpen(true)}
+            streakDays={streak?.currentStreak ?? null}
+            savedCount={bookmarkIds?.length ?? null}
+          />
+        );
+      case "membership":
+        return <MembershipSection key={id} subscription={subscription} />;
+      case "security":
+        return (
+          <SecuritySection
+            key={id}
+            email={profile?.email ?? user?.email ?? ""}
+            onSignOut={handleSignOut}
+            onReplayTour={() => {
+              startTour();
+              toast.success("Welcome tour restarted.");
+            }}
+          />
+        );
+      case "study-track":
+        return (
+          <StudyTrackSection
+            key={id}
+            stream={profile?.stream ?? null}
+            gradeLevel={profile?.gradeLevel ?? null}
+            onStream={handleStream}
+            onGrade={handleGrade}
+          />
+        );
+      case "tutor":
+        return <TutorSection key={id} prefs={tutorPrefs} onChange={patchTutor} />;
+      case "reader":
+        return <ReaderSection key={id} prefs={readerPrefs} onChange={patchReader} />;
+      case "appearance":
+        return (
+          <AppearanceSection
+            key={id}
+            theme={theme}
+            themeChoice={themeChoice}
+            onTheme={changeTheme}
+          />
+        );
+      case "accessibility":
+        return <AccessibilitySection key={id} prefs={a11y} onChange={patchA11y} />;
+      case "reminders":
+        return (
+          <RemindersSection
+            key={id}
+            enabled={reminderSettings?.enabled ?? true}
+            hour={reminderSettings?.hour ?? 19}
+            onChange={updateReminderSettings}
+            quietHours={quietHours}
+            onQuietHours={setQuietHours}
+          />
+        );
+      case "digest":
+        return <TelegramLinkSection key={id} />;
+      case "music":
+        return <ConnectMusicSection key={id} />;
+      case "referrals":
+        return <ReferralSection key={id} />;
+      case "help":
+        return (
+          <HelpSection
+            key={id}
+            userEmail={profile?.email ?? user?.email ?? ""}
+            displayName={profile?.displayName ?? user?.name ?? ""}
+            onReplayTour={() => {
+              startTour();
+              toast.success("Welcome tour restarted.");
+            }}
+          />
+        );
+      case "data-privacy":
+        return (
+          <DataSection
+            key={id}
+            savedCount={bookmarkIds?.length ?? 0}
+            conversationCount={conversations?.length ?? 0}
+            profile={profile as ProfileShape}
+            user={user}
+            streak={streak}
+            level={level}
+          />
+        );
+    }
+  };
+
   return (
     <DashboardShell>
       <div className="relative mx-auto w-full max-w-[1500px]">
         {/* Warm ambient glow */}
         <div
-          className="pointer-events-none absolute -top-16 left-1/2 size-64 -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[100px]"
+          className="pointer-events-none absolute -top-16 left-1/2 size-64 -translate-x-1/2 rounded-full bg-amber-400/[0.07] blur-[100px]"
           aria-hidden="true"
         />
 
         {/* ── Header ── */}
-        <motion.div
-          className="relative"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
-            // {t("settings:eyebrow", { defaultValue: "control center" })}
-          </p>
-          <h1 className="type-h1 mt-1">{t("settings:title", { defaultValue: "Settings" })}</h1>
-          <p className="type-body mt-1 text-muted-foreground">
-            Your learning environment, your way.
-          </p>
-        </motion.div>
+        <PageHeader
+          eyebrow={t("settings:eyebrow", { defaultValue: "control center" })}
+          eyebrowIcon={SettingsIcon}
+          title={t("settings:title", { defaultValue: "Settings" })}
+          lede={t("settings:subtitle", {
+            defaultValue: "Your learning environment, your way.",
+          })}
+        />
 
         {/* ── Quick settings bar ── */}
         <motion.div
@@ -653,17 +827,17 @@ export default function Settings() {
           aria-label="Quick settings"
         >
           <span className="type-mono ml-2 text-[9px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
-            Quick
+            {t("settings:quick", { defaultValue: "Quick" })}
           </span>
 
           {/* Theme */}
           <button
             type="button"
             onClick={cycleTheme}
-            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-primary/40"
+            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-amber-400/40"
             title="Cycle theme: Paper → Obsidian → System"
           >
-            <themeChip.icon className="size-3.5 text-primary" />
+            <themeChip.icon className="size-3.5 text-amber-300" aria-hidden />
             {themeChip.label}
           </button>
 
@@ -671,10 +845,10 @@ export default function Settings() {
           <button
             type="button"
             onClick={cycleGrade}
-            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-primary/40"
+            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-amber-400/40"
             title="Cycle grade level"
           >
-            <GraduationCap className="size-3.5 text-primary" />
+            <GraduationCap className="size-3.5 text-amber-300" aria-hidden />
             {profile?.gradeLevel ? `Grade ${profile.gradeLevel}` : "Set grade"}
           </button>
 
@@ -682,175 +856,116 @@ export default function Settings() {
           <button
             type="button"
             onClick={cycleStream}
-            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-primary/40"
+            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-amber-400/40"
             title="Switch stream"
           >
-            <Atom className="size-3.5 text-primary" />
-            {streamLabel ? `${streamLabel} science` : "Set stream"}
+            <Atom className="size-3.5 text-amber-300" aria-hidden />
+            {streamLabel ? `${streamLabel}` : "Set stream"}
           </button>
 
           {/* Reminders */}
           <button
             type="button"
             onClick={() => toggleReminders(!(reminderSettings?.enabled ?? true))}
-            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-primary/40"
+            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-amber-400/40"
             title="Toggle study reminders"
           >
             {reminderSettings?.enabled === false ? (
-              <BellOff className="size-3.5 text-muted-foreground" />
+              <BellOff className="size-3.5 text-muted-foreground" aria-hidden />
             ) : (
-              <Bell className="size-3.5 text-primary" />
+              <Bell className="size-3.5 text-amber-300" aria-hidden />
             )}
-            Reminders {reminderSettings?.enabled === false ? "off" : "on"}
+            {t("settings:quickReminders", {
+              defaultValue: "Reminders {{state}}",
+              state: reminderSettings?.enabled === false ? "off" : "on",
+            })}
           </button>
 
           {/* Tutor style — writes the key the tutor actually reads */}
           <button
             type="button"
             onClick={() => patchTutor({ concise: !tutorPrefs.concise })}
-            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-primary/40"
+            className="glass-chip interactive-press flex cursor-pointer items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs font-semibold hover:border-amber-400/40"
             title="Toggle concise tutor answers"
           >
-            <Bot className="size-3.5 text-primary" />
-            Tutor {tutorPrefs.concise ? "concise" : "balanced"}
+            <Bot className="size-3.5 text-amber-300" aria-hidden />
+            {t("settings:quickTutor", {
+              defaultValue: "Tutor {{style}}",
+              style: tutorPrefs.concise ? "concise" : "balanced",
+            })}
           </button>
         </motion.div>
 
-        {/* ── Control Center grid ── */}
-        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[228px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)_296px]">
-          {/* LEFT — sticky settings navigation */}
-          <SettingsNav active={active} onSelect={setActive} />
+        {/* ── Desktop: rail + active section ─────────────────────────── */}
+        {isDesktop ? (
+          <div className="mt-5 grid items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,1fr)_296px]">
+            <SettingsNav active={active} onSelect={setActive} />
 
-          {/* CENTER — active section */}
-          <div className="min-w-0">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              >
+            <div className="min-w-0">
+              <AnimatePresenceSafe sectionKey={active}>
                 {/* Section heading */}
                 <div className="mb-4 px-1">
-                  <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+                  <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">
                     {SECTION_META[active].eyebrow}
                   </p>
                   <h2 className="type-h2 mt-0.5 tracking-tight">{SECTION_META[active].title}</h2>
                   <p className="type-caption text-muted-foreground">{SECTION_META[active].blurb}</p>
                 </div>
+                <div className="flex flex-col gap-4">{renderSection(active)}</div>
+              </AnimatePresenceSafe>
+            </div>
 
-                <div className="flex flex-col gap-4">
-                  {active === "profile" && (
-                    <ProfileSection
-                      profile={profile}
-                      user={user}
-                      initials={initials}
-                      uploadingAvatar={uploadingAvatar}
-                      fileInputRef={fileInputRef}
-                      onAvatar={handleAvatar}
-                      displayName={displayName}
-                      setDisplayName={setDisplayName}
-                      nameDirty={nameDirty}
-                      setNameDirty={setNameDirty}
-                      onSaveName={handleSaveName}
-                      username={username}
-                      setUsernameValue={setUsernameValue}
-                      usernameDirty={usernameDirty}
-                      setUsernameDirty={setUsernameDirty}
-                      usernameError={usernameError}
-                      setUsernameError={setUsernameError}
-                      onSaveUsername={handleSaveUsername}
-                      onOpenShare={() => setShareOpen(true)}
-                      streakDays={streak?.currentStreak ?? null}
-                      savedCount={bookmarkIds?.length ?? null}
-                    />
-                  )}
-                  {active === "membership" && <MembershipSection subscription={subscription} />}
-                  {active === "security" && (
-                    <SecuritySection
-                      email={profile?.email ?? user?.email ?? ""}
-                      onSignOut={handleSignOut}
-                      onReplayTour={() => {
-                        startTour();
-                        toast.success("Welcome tour restarted.");
-                      }}
-                    />
-                  )}
-                  {active === "study-track" && (
-                    <StudyTrackSection
-                      stream={profile?.stream ?? null}
-                      gradeLevel={profile?.gradeLevel ?? null}
-                      onStream={handleStream}
-                      onGrade={handleGrade}
-                    />
-                  )}
-                  {active === "tutor" && (
-                    <TutorSection prefs={tutorPrefs} onChange={patchTutor} />
-                  )}
-                  {active === "reader" && (
-                    <ReaderSection prefs={readerPrefs} onChange={patchReader} />
-                  )}
-                  {active === "appearance" && (
-                    <AppearanceSection
-                      theme={theme}
-                      themeChoice={themeChoice}
-                      onTheme={changeTheme}
-                    />
-                  )}
-                  {active === "accessibility" && (
-                    <AccessibilitySection prefs={a11y} onChange={patchA11y} />
-                  )}
-                  {active === "reminders" && (
-                    <RemindersSection
-                      enabled={reminderSettings?.enabled ?? true}
-                      hour={reminderSettings?.hour ?? 19}
-                      onChange={updateReminderSettings}
-                      quietHours={quietHours}
-                      onQuietHours={setQuietHours}
-                    />
-                  )}
-                  {active === "digest" && <TelegramLinkSection />}
-                  {active === "music" && <ConnectMusicSection />}
-                  {active === "referrals" && <ReferralSection />}
-                  {active === "help" && (
-                    <HelpSection
-                      userEmail={profile?.email ?? user?.email ?? ""}
-                      displayName={profile?.displayName ?? user?.name ?? ""}
-                      onReplayTour={() => {
-                        startTour();
-                        toast.success("Welcome tour restarted.");
-                      }}
-                    />
-                  )}
-                  {active === "data-privacy" && (
-                    <DataSection
-                      savedCount={bookmarkIds?.length ?? 0}
-                      conversationCount={conversations?.length ?? 0}
-                      profile={profile}
-                      user={user}
-                      streak={streak}
-                      level={level}
-                    />
-                  )}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            <YourLearnyxPanel
+              profile={profile as ProfileShape}
+              initials={initials}
+              streamLabel={streamLabel}
+              streak={streak}
+              level={level}
+              savedCount={bookmarkIds?.length ?? 0}
+              weekHours={weekHours}
+              lastSession={lastSession}
+              onNavigate={navigate}
+            />
           </div>
+        ) : (
+          /* ── Mobile: chip nav + ALL sections stacked ───────────────── */
+          <div className="mt-5 flex flex-col gap-5">
+            <nav aria-label="Settings sections" className="lg:hidden">
+              <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {NAV_GROUPS.flatMap((group) => group.items).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => jumpToSection(item.id)}
+                    aria-current={active === item.id ? "true" : undefined}
+                    className={cn(
+                      "interactive-press flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap",
+                      active === item.id
+                        ? "border-amber-400/50 bg-amber-400/10 text-amber-300"
+                        : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <item.icon className="size-3.5" aria-hidden />
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+            </nav>
 
-          {/* RIGHT — YOUR LEARNYX live summary (xl+) */}
-          <YourLearnyxPanel
-            profile={profile}
-            initials={initials}
-            streamLabel={streamLabel}
-            streak={streak}
-            level={level}
-            savedCount={bookmarkIds?.length ?? 0}
-            weekHours={weekHours}
-            lastSession={lastSession}
-            onNavigate={navigate}
-          />
-        </div>
+            {NAV_GROUPS.flatMap((group) => group.items).map((item) => (
+              <section key={item.id} id={`settings-${item.id}`} className="scroll-mt-6">
+                <div className="mb-2.5 px-1">
+                  <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">
+                    {SECTION_META[item.id].eyebrow}
+                  </p>
+                  <h2 className="type-h3 mt-0.5 tracking-tight">{SECTION_META[item.id].title}</h2>
+                  <p className="type-caption text-muted-foreground">{SECTION_META[item.id].blurb}</p>
+                </div>
+                <div className="flex flex-col gap-4">{renderSection(item.id)}</div>
+              </section>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* In-app testimonial submission */}
@@ -863,9 +978,30 @@ export default function Settings() {
   );
 }
 
+/** Minimal keyed transition wrapper — opacity/transform only. */
+function AnimatePresenceSafe({
+  sectionKey,
+  children,
+}: {
+  sectionKey: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      key={sectionKey}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+const SettingsIcon = Compass;
+
 // ═══════════════════════════════════════════════════════════════════════
-// LEFT — sticky settings navigation
-// lg+: vertical grouped rail · below lg: horizontal scrolling chips
+// LEFT — sticky settings navigation (lg+ rail; mobile chips live above)
 // ═══════════════════════════════════════════════════════════════════════
 
 function SettingsNav({
@@ -877,28 +1013,6 @@ function SettingsNav({
 }) {
   return (
     <nav aria-label="Settings sections" className="min-w-0">
-      {/* ── Compact horizontal chips (below lg) ── */}
-      <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {NAV_GROUPS.flatMap((group) => group.items).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onSelect(item.id)}
-            aria-current={active === item.id ? "true" : undefined}
-            className={cn(
-              "interactive-press flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap",
-              active === item.id
-                ? "border-primary/50 bg-primary/10 text-primary"
-                : "border-border/50 bg-card/40 text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <item.icon className="size-3.5" />
-            {item.title}
-          </button>
-        ))}
-      </div>
-
-      {/* ── Full grouped rail (lg+) ── */}
       <div className="sticky top-6 hidden flex-col gap-4 lg:flex">
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
@@ -917,18 +1031,25 @@ function SettingsNav({
                     className={cn(
                       "interactive-press group relative flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left",
                       isActive
-                        ? "bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgb(251,191,36/0.16)]"
+                        ? "bg-amber-400/10 text-amber-300 shadow-[inset_0_0_0_1px_rgb(251,191,36/0.16)]"
                         : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
                     )}
                   >
                     {/* gold active bar */}
                     <span
                       className={cn(
-                        "absolute top-1/2 left-0 h-5 w-[2.5px] -translate-y-1/2 rounded-full bg-primary transition-opacity",
+                        "absolute top-1/2 left-0 h-5 w-[2.5px] -translate-y-1/2 rounded-full bg-amber-400 transition-opacity",
                         isActive ? "opacity-100" : "opacity-0",
                       )}
+                      aria-hidden
                     />
-                    <item.icon className={cn("size-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground")} />
+                    <item.icon
+                      className={cn(
+                        "size-4 shrink-0",
+                        isActive ? "text-amber-300" : "text-muted-foreground/70 group-hover:text-foreground",
+                      )}
+                      aria-hidden
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold">{item.title}</span>
                       <span className="block truncate text-[10px] text-muted-foreground/70">{item.blurb}</span>
@@ -936,8 +1057,9 @@ function SettingsNav({
                     <ChevronRight
                       className={cn(
                         "size-3.5 shrink-0 transition-all",
-                        isActive ? "text-primary opacity-100" : "opacity-0 group-hover:opacity-40",
+                        isActive ? "text-amber-300 opacity-100" : "opacity-0 group-hover:opacity-40",
                       )}
+                      aria-hidden
                     />
                   </button>
                 );
@@ -968,8 +1090,8 @@ function YourLearnyxPanel({
   profile: ProfileShape;
   initials: string;
   streamLabel: string | null;
-  streak: { currentStreak: number; longestStreak: number; totalHoursStudied: number } | undefined;
-  level: { currentLevel: number; totalXp: number } | undefined;
+  streak: { currentStreak: number; longestStreak: number; totalHoursStudied: number } | null | undefined;
+  level: { currentLevel: number; totalXp: number } | null | undefined;
   savedCount: number;
   weekHours: number | null;
   lastSession: { subjectName: string; startedAt: number } | null;
@@ -987,17 +1109,17 @@ function YourLearnyxPanel({
   return (
     <aside className="sticky top-6 hidden xl:block" aria-label="Your Learnyx summary">
       <div className="glass-panel relative overflow-hidden rounded-2xl p-5">
-        <div className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-primary/[0.07] blur-3xl" />
+        <div className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-amber-400/[0.07] blur-3xl" aria-hidden />
 
         {/* Identity */}
         <p className="type-mono text-[9px] font-bold uppercase tracking-[0.26em] text-muted-foreground">
           Your Learnyx
         </p>
         <div className="relative mt-3 flex items-center gap-3">
-          <span className="rounded-full bg-gradient-to-br from-primary/60 via-primary/30 to-transparent p-[1.5px]">
+          <span className="rounded-full bg-gradient-to-br from-amber-400/60 via-amber-400/30 to-transparent p-[1.5px]">
             <Avatar className="size-11 rounded-full">
               <AvatarImage src={profile?.avatarUrl ?? undefined} />
-              <AvatarFallback className="rounded-full bg-card text-sm font-bold text-primary">
+              <AvatarFallback className="rounded-full bg-card text-sm font-bold text-amber-300">
                 {initials || "N"}
               </AvatarFallback>
             </Avatar>
@@ -1014,9 +1136,17 @@ function YourLearnyxPanel({
         {/* Stats */}
         <div className="mt-4 flex flex-col gap-1 border-t border-border/50 pt-4">
           <StatRow icon={Flame} label="Day streak" value={streak ? `${streak.currentStreak}` : "—"} gold />
-          <StatRow icon={Zap} label="Level" value={level ? `${level.currentLevel} · ${level.totalXp.toLocaleString()} XP` : "—"} />
+          <StatRow
+            icon={Zap}
+            label="Level"
+            value={level ? `${level.currentLevel} · ${level.totalXp.toLocaleString()} XP` : "—"}
+          />
           <StatRow icon={BookOpen} label="Saved resources" value={`${savedCount}`} />
-          <StatRow icon={Timer} label="Studied this week" value={weekHours === null ? "—" : formatHours(weekHours)} />
+          <StatRow
+            icon={Timer}
+            label="Studied this week"
+            value={weekHours === null ? "—" : formatHours(weekHours)}
+          />
         </div>
 
         {/* Today */}
@@ -1027,9 +1157,7 @@ function YourLearnyxPanel({
           {lastSession ? (
             <>
               <p className="mt-1.5 text-sm font-bold">{lastSession.subjectName}</p>
-              <p className="type-caption text-muted-foreground">
-                Last studied {lastStudiedLabel}
-              </p>
+              <p className="type-caption text-muted-foreground">Last studied {lastStudiedLabel}</p>
             </>
           ) : (
             <p className="mt-1.5 text-sm font-semibold text-muted-foreground">
@@ -1047,7 +1175,7 @@ function YourLearnyxPanel({
             <Button
               size="sm"
               variant="outline"
-              className="interactive-press h-8 flex-1 cursor-pointer rounded-lg border-border/60 bg-card/40 text-xs hover:border-primary/40"
+              className="interactive-press h-8 flex-1 cursor-pointer rounded-lg border-border/60 bg-card/40 text-xs hover:border-amber-400/40"
               onClick={() => onNavigate("/exam-prep")}
             >
               Exam prep
@@ -1072,9 +1200,9 @@ function StatRow({
 }) {
   return (
     <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5">
-      <Icon className={cn("size-4 shrink-0", gold ? "text-primary" : "text-muted-foreground/70")} />
+      <Icon className={cn("size-4 shrink-0", gold ? "text-amber-300" : "text-muted-foreground/70")} aria-hidden />
       <span className="type-caption flex-1 text-muted-foreground">{label}</span>
-      <span className={cn("type-mono text-xs font-bold", gold ? "text-primary" : "text-foreground")}>
+      <span className={cn("type-mono text-xs font-bold", gold ? "text-amber-300" : "text-foreground")}>
         {value}
       </span>
     </div>
@@ -1084,16 +1212,6 @@ function StatRow({
 // ═══════════════════════════════════════════════════════════════════════
 // ACCOUNT SECTIONS
 // ═══════════════════════════════════════════════════════════════════════
-
-type ProfileShape = {
-  displayName?: string | null;
-  name?: string | null;
-  email?: string | null;
-  username?: string | null;
-  avatarUrl?: string | null;
-  stream?: string | null;
-  gradeLevel?: number | null;
-} | null | undefined;
 
 function ProfileSection({
   profile,
@@ -1143,16 +1261,16 @@ function ProfileSection({
   return (
     <>
       {/* Identity card */}
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={UserRound} label="who you are" />
 
         <div className="mt-5 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
             {/* Subtle gold ring around the avatar */}
-            <span className="rounded-[22px] bg-gradient-to-br from-primary/70 via-primary/25 to-transparent p-[2px]">
+            <span className="rounded-[22px] bg-gradient-to-br from-amber-400/70 via-amber-400/25 to-transparent p-[2px]">
               <Avatar className="size-20 rounded-[20px]">
                 <AvatarImage src={profile?.avatarUrl ?? undefined} />
-                <AvatarFallback className="rounded-[20px] bg-primary/10 text-xl font-bold text-primary">
+                <AvatarFallback className="rounded-[20px] bg-amber-400/10 text-xl font-bold text-amber-300">
                   {initials || "N"}
                 </AvatarFallback>
               </Avatar>
@@ -1162,12 +1280,12 @@ function ProfileSection({
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
               aria-label="Upload avatar"
-              className="interactive-press absolute -right-1.5 -bottom-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_16px_-4px_rgb(251,191,36/0.5)] disabled:opacity-60"
+              className="interactive-press absolute -right-1.5 -bottom-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-amber-400 text-black shadow-[0_0_16px_-4px_rgb(251,191,36/0.5)] disabled:opacity-60"
             >
               {uploadingAvatar ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
               ) : (
-                <Camera className="size-3.5" />
+                <Camera className="size-3.5" aria-hidden />
               )}
             </button>
             <input
@@ -1189,23 +1307,24 @@ function ProfileSection({
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {profile?.stream && (
-                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-primary">
-                  <Atom className="size-3" /> {STREAM_LABELS[profile.stream as keyof typeof STREAM_LABELS]}
+                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-amber-300">
+                  <Atom className="size-3" aria-hidden />{" "}
+                  {STREAM_LABELS[profile.stream as keyof typeof STREAM_LABELS]}
                 </Badge>
               )}
               {profile?.gradeLevel && (
-                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-primary">
-                  <GraduationCap className="size-3" /> Grade {profile.gradeLevel}
+                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-amber-300">
+                  <GraduationCap className="size-3" aria-hidden /> Grade {profile.gradeLevel}
                 </Badge>
               )}
               {streakDays !== null && streakDays > 0 && (
-                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-primary">
-                  <Flame className="size-3" /> {streakDays}-day streak
+                <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-amber-300">
+                  <Flame className="size-3" aria-hidden /> {streakDays}-day streak
                 </Badge>
               )}
               {savedCount !== null && savedCount > 0 && (
                 <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-muted-foreground">
-                  <BookOpen className="size-3" /> {savedCount} saved
+                  <BookOpen className="size-3" aria-hidden /> {savedCount} saved
                 </Badge>
               )}
             </div>
@@ -1217,7 +1336,7 @@ function ProfileSection({
           <Label className="type-caption font-semibold text-muted-foreground">Display name</Label>
           <div className="flex gap-2">
             <Input
-              value={nameDirty ? displayName : (displayName || (profile?.displayName ?? user?.name ?? ""))}
+              value={nameDirty ? displayName : displayName || (profile?.displayName ?? user?.name ?? "")}
               onChange={(e) => {
                 setDisplayName(e.target.value);
                 setNameDirty(true);
@@ -1231,11 +1350,13 @@ function ProfileSection({
 
         {/* Username */}
         <div className="mt-4 flex flex-col gap-2">
-          <Label className="type-caption font-semibold text-muted-foreground">Username (login handle)</Label>
+          <Label className="type-caption font-semibold text-muted-foreground">
+            Username (login handle)
+          </Label>
           <div className="flex gap-2">
             <div className="flex-1">
               <Input
-                value={usernameDirty ? username : (username || (profile?.username ?? ""))}
+                value={usernameDirty ? username : username || (profile?.username ?? "")}
                 onChange={(e) => {
                   setUsernameValue(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""));
                   setUsernameDirty(true);
@@ -1257,18 +1378,18 @@ function ProfileSection({
             <SaveButton onSave={onSaveUsername} disabled={!usernameDirty} />
           </div>
         </div>
-      </SectionCard>
+      </Panel>
 
       {/* Share your experience */}
-      <SectionCard className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-primary/[0.06] blur-[60px]" />
+      <Panel className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-amber-400/[0.06] blur-[60px]" aria-hidden />
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <MessageSquareQuote className="size-4" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/12 text-amber-300">
+              <MessageSquareQuote className="size-4" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+              <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">
                 // share your story
               </p>
               <p className="type-body mt-1 font-bold">
@@ -1285,10 +1406,10 @@ function ProfileSection({
             className="interactive-press shrink-0 cursor-pointer rounded-xl"
             onClick={onOpenShare}
           >
-            <Sparkles className="size-4" /> Share your experience
+            <Sparkles className="size-4" aria-hidden /> Share your experience
           </Button>
         </div>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1296,21 +1417,21 @@ function ProfileSection({
 function MembershipSection({
   subscription,
 }: {
-  subscription: { status?: string; planTier?: string; trialDaysRemaining?: number; needsUpgrade?: boolean } | undefined;
+  subscription: SubscriptionShape;
 }) {
   const isActive = subscription?.status === "active";
   const isTrial = subscription?.status === "trial";
 
   return (
-    <SectionCard className="relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full bg-premium/10 blur-[40px]" />
+    <Panel className="relative overflow-hidden">
+      <div className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full bg-amber-400/10 blur-[40px]" aria-hidden />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-premium/10 text-premium shadow-[0_0_20px_-8px_rgb(245_197_66/0.5)]">
-            <Crown className="size-5" />
+          <div className="flex size-11 items-center justify-center rounded-xl bg-amber-400/12 text-amber-300 shadow-[0_0_20px_-8px_rgb(245_197_66/0.5)]">
+            <Crown className="size-5" aria-hidden />
           </div>
           <div>
-            <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-premium">
+            <p className="type-mono text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">
               ✦ Learnyx Premium {isActive ? "· active ✓" : isTrial ? "· trial" : ""}
             </p>
             <p className="type-body mt-0.5 font-bold">
@@ -1332,8 +1453,8 @@ function MembershipSection({
             <a href="/upgrade">Upgrade now</a>
           </Button>
         ) : (
-          <Badge className="glass-chip gap-1 border-0 type-mono text-[10px] text-emerald-400">
-            <Check className="size-3" /> access granted
+          <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-emerald-400">
+            <Check className="size-3" aria-hidden /> access granted
           </Badge>
         )}
       </div>
@@ -1351,9 +1472,9 @@ function MembershipSection({
             className="flex items-center gap-2 rounded-lg border border-border/40 bg-card/30 px-3 py-2"
           >
             {f.on ? (
-              <Check className="size-3.5 shrink-0 text-primary" />
+              <Check className="size-3.5 shrink-0 text-amber-300" aria-hidden />
             ) : (
-              <Shield className="size-3.5 shrink-0 text-muted-foreground/50" />
+              <Shield className="size-3.5 shrink-0 text-muted-foreground/50" aria-hidden />
             )}
             <span className="type-caption truncate text-foreground/90">{f.label}</span>
           </div>
@@ -1361,13 +1482,18 @@ function MembershipSection({
       </div>
 
       <div className="relative mt-4 flex justify-end">
-        <Button asChild variant="outline" size="sm" className="cursor-pointer rounded-xl border-border/60 bg-card/40 hover:border-primary/40">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="cursor-pointer rounded-xl border-border/60 bg-card/40 hover:border-amber-400/40"
+        >
           <a href="/plans">
-            Manage membership <ChevronRight className="size-3.5" />
+            Manage membership <ChevronRight className="size-3.5" aria-hidden />
           </a>
         </Button>
       </div>
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -1382,13 +1508,13 @@ function SecuritySection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={ShieldCheck} label="account security" />
         <div className="mt-5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-card/30 p-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <UserRound className="size-4" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/12 text-amber-300">
+                <UserRound className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
                 <p className="type-body text-sm font-semibold">Passwordless sign-in</p>
@@ -1397,15 +1523,15 @@ function SecuritySection({
                 </p>
               </div>
             </div>
-            <Badge className="glass-chip gap-1 border-0 type-mono text-[10px] text-emerald-400">
-              <Check className="size-3" /> enabled
+            <Badge className="glass-chip type-mono gap-1 border-0 text-[10px] text-emerald-400">
+              <Check className="size-3" aria-hidden /> enabled
             </Badge>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 rounded-xl border border-border/50 bg-card/30 p-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Monitor className="size-4" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/12 text-amber-300">
+                <Monitor className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
                 <p className="type-body text-sm font-semibold">This device</p>
@@ -1419,7 +1545,7 @@ function SecuritySection({
               className="interactive-press cursor-pointer rounded-xl border-border/60 bg-card/40 text-muted-foreground hover:text-destructive"
               onClick={() => void onSignOut()}
             >
-              <LogOut className="size-4" /> Sign out
+              <LogOut className="size-4" aria-hidden /> Sign out
             </Button>
           </div>
 
@@ -1427,9 +1553,9 @@ function SecuritySection({
             Signing out keeps your streak, notes and progress saved to your account.
           </p>
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Compass} label="onboarding" />
         <p className="type-body mt-3 text-sm font-semibold">Replay the welcome tour</p>
         <p className="type-caption mt-1 text-muted-foreground">
@@ -1437,13 +1563,13 @@ function SecuritySection({
         </p>
         <Button
           variant="outline"
-          className="interactive-press mt-3 w-full cursor-pointer justify-start gap-3 rounded-xl border-border/60 bg-card/40 hover:border-primary/40 hover:bg-primary/5"
+          className="interactive-press mt-3 w-full cursor-pointer justify-start gap-3 rounded-xl border-border/60 bg-card/40 hover:border-amber-400/40 hover:bg-amber-400/5"
           onClick={onReplayTour}
         >
-          <Compass className="size-4 text-primary" />
+          <Compass className="size-4 text-amber-300" aria-hidden />
           Start the tour
         </Button>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1465,7 +1591,7 @@ function StudyTrackSection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Atom} label="your study track" />
         <p className="type-caption mt-3 text-muted-foreground">
           The AI tutor and dashboard organize around your stream&apos;s exam subjects.
@@ -1473,22 +1599,25 @@ function StudyTrackSection({
         </p>
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
           {STREAM_OPTIONS.map((option) => {
-            const active = stream === option.id;
+            const isActive = stream === option.id;
             return (
-              <ChoiceTile key={option.id} active={active} onClick={() => void onStream(option.id)}>
-                <option.icon className={cn("size-5", active ? "text-primary" : "text-muted-foreground")} />
+              <ChoiceTile key={option.id} active={isActive} onClick={() => void onStream(option.id)}>
+                <option.icon
+                  className={cn("size-5", isActive ? "text-amber-300" : "text-muted-foreground")}
+                  aria-hidden
+                />
                 <p className="type-body mt-2 font-semibold">{option.label}</p>
                 <p className="type-mono text-[10px] text-muted-foreground">{option.subjects}</p>
                 <p className="type-mono text-[10px] text-muted-foreground/70">
-                  + {SHARED_SUBJECTS} <span className="text-primary/70">(both streams)</span>
+                  + {SHARED_SUBJECTS} <span className="text-amber-300/70">(both streams)</span>
                 </p>
               </ChoiceTile>
             );
           })}
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={GraduationCap} label="grade level" />
         <p className="type-caption mt-3 text-muted-foreground">
           We use this to default the Library to your grade&apos;s resources. Grade 12
@@ -1497,34 +1626,37 @@ function StudyTrackSection({
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {([9, 10, 11, 12] as const).map((g) => {
-            const active = gradeLevel === g;
+            const isActive = gradeLevel === g;
             return (
               <ChoiceTile
                 key={g}
-                active={active}
+                active={isActive}
                 onClick={() => void onGrade(g)}
                 className="flex flex-col items-center gap-1 p-3 text-center"
                 ariaLabel={`Grade ${g}`}
               >
-                <span className={cn("text-2xl font-extrabold", active ? "text-primary" : "text-foreground/90")}>
+                <span
+                  className={cn(
+                    "text-2xl font-extrabold",
+                    isActive ? "text-amber-300" : "text-foreground/90",
+                  )}
+                >
                   {g}
                 </span>
                 <span className="type-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                   {g === 12 ? "exam year" : "grade"}
                 </span>
-                {g === 12 && (
-                  <span className="type-mono text-[8px] text-primary/70">all 4 years</span>
-                )}
+                {g === 12 && <span className="type-mono text-[8px] text-amber-300/70">all 4 years</span>}
               </ChoiceTile>
             );
           })}
         </div>
         <p className="type-caption mt-3 flex items-start gap-1.5 text-muted-foreground/80">
-          <Sparkles className="mt-0.5 size-3 shrink-0 text-primary/70" />
+          <Sparkles className="mt-0.5 size-3 shrink-0 text-amber-300/70" aria-hidden />
           Your study track controls recommendations, Tutor context, Library defaults,
           Exam Prep and mock-exam content.
         </p>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1538,7 +1670,7 @@ function TutorSection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Bot} label="how should the tutor teach you?" />
         <div className="mt-5 flex flex-col gap-5">
           <div>
@@ -1600,9 +1732,9 @@ function TutorSection({
             </div>
           </div>
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Languages} label="voice & language" />
         <div className="mt-4 flex flex-col gap-4">
           <ToggleRow
@@ -1613,7 +1745,10 @@ function TutorSection({
           />
           <div>
             <Label className="type-caption font-semibold text-muted-foreground">AI language</Label>
-            <Select value={prefs.language} onValueChange={(v) => onChange({ language: v as TutorPrefs["language"] })}>
+            <Select
+              value={prefs.language}
+              onValueChange={(v) => onChange({ language: v as TutorPrefs["language"] })}
+            >
               <SelectTrigger className="mt-2 h-11 rounded-xl bg-card/50 text-sm">
                 <SelectValue />
               </SelectTrigger>
@@ -1630,7 +1765,7 @@ function TutorSection({
             </p>
           </div>
         </div>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1644,7 +1779,7 @@ function ReaderSection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={BookOpen} label="textbook defaults" />
         <p className="type-caption mt-3 text-muted-foreground">
           How every textbook opens — the Reader applies these on launch. Stored on this device.
@@ -1675,22 +1810,24 @@ function ReaderSection({
 
           <ToggleRow
             checked
-            onCheckedChange={() => toast.info("Always on — the Reader saves your position locally after every page turn.")}
+            onCheckedChange={() =>
+              toast.info("Always on — the Reader saves your position locally after every page turn.")
+            }
             disabled
             title="Auto-save reading position"
             desc="Resume exactly where you stopped — already built into every book."
           />
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Sparkles} label="good to know" />
         <p className="type-caption mt-3 leading-relaxed text-muted-foreground">
           Highlights, reading progress and the scratchpad are stored locally on this
           device — instant, private, and they survive offline. Bookmarks and notes
           tied to your account stay synced wherever you sign in.
         </p>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1699,10 +1836,34 @@ function ReaderSection({
 // EXPERIENCE SECTIONS
 // ═══════════════════════════════════════════════════════════════════════
 
-const THEME_CHOICES: { id: ThemeChoice; title: string; sub: string; icon: typeof Moon; swatch: string }[] = [
-  { id: "dark", title: "Obsidian", sub: "Premium dark", icon: Moon, swatch: "linear-gradient(135deg,#171511,#0D120E 60%,#1D1A15)" },
-  { id: "light", title: "Paper", sub: "Warm light", icon: Sun, swatch: "linear-gradient(135deg,#F7F5F0,#EFEAE0 60%,#FFFFFF)" },
-  { id: "system", title: "System", sub: "Follow your OS", icon: Monitor, swatch: "linear-gradient(105deg,#F7F5F0 49.5%,#0D120E 50.5%)" },
+const THEME_CHOICES: {
+  id: ThemeChoice;
+  title: string;
+  sub: string;
+  icon: typeof Moon;
+  swatch: string;
+}[] = [
+  {
+    id: "dark",
+    title: "Obsidian",
+    sub: "Premium dark",
+    icon: Moon,
+    swatch: "linear-gradient(135deg,#171511,#0D120E 60%,#1D1A15)",
+  },
+  {
+    id: "light",
+    title: "Paper",
+    sub: "Warm light",
+    icon: Sun,
+    swatch: "linear-gradient(135deg,#F7F5F0,#EFEAE0 60%,#FFFFFF)",
+  },
+  {
+    id: "system",
+    title: "System",
+    sub: "Follow your OS",
+    icon: Monitor,
+    swatch: "linear-gradient(105deg,#F7F5F0 49.5%,#0D120E 50.5%)",
+  },
 ];
 
 function AppearanceSection({
@@ -1716,20 +1877,28 @@ function AppearanceSection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Sun} label="theme" />
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           {THEME_CHOICES.map((choice) => {
-            const active = themeChoice === choice.id;
+            const isActive = themeChoice === choice.id;
             return (
-              <ChoiceTile key={choice.id} active={active} onClick={() => onTheme(choice.id)} ariaLabel={`${choice.title} theme`}>
+              <ChoiceTile
+                key={choice.id}
+                active={isActive}
+                onClick={() => onTheme(choice.id)}
+                ariaLabel={`${choice.title} theme`}
+              >
                 <div
                   className="h-14 w-full rounded-lg border border-border/40"
                   style={{ background: choice.swatch }}
                   aria-hidden="true"
                 />
                 <div className="mt-2.5 flex items-center gap-2">
-                  <choice.icon className={cn("size-4", active ? "text-primary" : "text-muted-foreground")} />
+                  <choice.icon
+                    className={cn("size-4", isActive ? "text-amber-300" : "text-muted-foreground")}
+                    aria-hidden
+                  />
                   <p className="type-body text-sm font-semibold">{choice.title}</p>
                 </div>
                 <p className="type-caption mt-0.5 text-muted-foreground">{choice.sub}</p>
@@ -1739,64 +1908,72 @@ function AppearanceSection({
         </div>
         {themeChoice === "system" && (
           <p className="type-caption mt-3 flex items-center gap-1.5 text-muted-foreground">
-            <Monitor className="size-3.5 text-primary/70" />
+            <Monitor className="size-3.5 text-amber-300/70" aria-hidden />
             Following your OS — currently showing {theme === "dark" ? "Obsidian" : "Paper"}.
           </p>
         )}
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Sparkles} label="accent" />
         <div className="mt-4 flex flex-col gap-2.5">
           <ChoiceTile active onClick={() => {}} className="flex items-center gap-3">
             <span className="size-8 shrink-0 rounded-lg bg-gradient-to-br from-[#F4C45F] via-[#E6A72E] to-[#8A641F] shadow-[0_2px_10px_-2px_rgb(230_167_46/0.5)]" />
             <div className="min-w-0 flex-1">
               <p className="type-body text-sm font-semibold">Learnyx Gold</p>
-              <p className="type-caption text-muted-foreground">The Learnyx identity — gold of the Ethiopian visual heritage</p>
+              <p className="type-caption text-muted-foreground">
+                The Learnyx identity — gold of the Ethiopian visual heritage
+              </p>
             </div>
-            <Badge className="glass-chip border-0 type-mono text-[9px] text-primary">default</Badge>
+            <Badge className="glass-chip type-mono border-0 text-[9px] text-amber-300">default</Badge>
           </ChoiceTile>
           <p className="type-caption px-1 text-muted-foreground/70">
             More accents (Sage, Amber) may arrive later — Gold stays the Learnyx identity.
           </p>
         </div>
-      </SectionCard>
+      </Panel>
 
       {/* Live preview — token-driven, so it re-themes with the page instantly */}
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Eye} label="live preview" />
         <p className="type-caption mt-3 text-muted-foreground">
           A miniature of your dashboard — switch themes above and watch it follow.
         </p>
         <div className="mt-4 overflow-hidden rounded-xl border border-border/60 bg-background">
           <div className="flex items-center justify-between border-b border-border/50 bg-card/50 px-4 py-2.5">
-            <span className="type-mono text-[9px] font-bold uppercase tracking-[0.22em] text-primary">// learlyx</span>
+            <span className="type-mono text-[9px] font-bold uppercase tracking-[0.22em] text-amber-300">
+              // learlyx
+            </span>
             <span className="type-mono text-[9px] text-muted-foreground">dashboard · preview</span>
           </div>
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             <div className="rounded-lg border border-border/40 bg-card/40 p-3">
-              <p className="type-mono text-[8px] uppercase tracking-[0.2em] text-muted-foreground">Study streak</p>
-              <p className="mt-1 text-xl font-extrabold text-primary">12 days</p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border/60">
-                <div className="h-full w-[72%] rounded-full bg-primary" />
+              <p className="type-mono text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                Study streak
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-amber-300">12 days</p>
+              <div className="mt-2">
+                <ProgressBar value={72} tone="gold" />
               </div>
             </div>
             <div className="rounded-lg border border-border/40 bg-card/40 p-3">
-              <p className="type-mono text-[8px] uppercase tracking-[0.2em] text-muted-foreground">Exam readiness</p>
+              <p className="type-mono text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
+                Exam readiness
+              </p>
               <p className="mt-1 text-xl font-extrabold text-foreground">47%</p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border/60">
-                <div className="h-full w-[47%] rounded-full bg-gradient-to-r from-primary to-[#F7E3AD]" />
+              <div className="mt-2">
+                <ProgressBar value={47} tone="gold" />
               </div>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border/40 bg-card/40 px-3 py-2.5 sm:col-span-2">
               <span className="type-caption text-muted-foreground">Physics · Kinematics</span>
-              <span className="rounded-lg bg-primary px-3 py-1 text-[10px] font-bold text-primary-foreground">
+              <span className="rounded-lg bg-amber-400 px-3 py-1 text-[10px] font-bold text-black">
                 Continue studying
               </span>
             </div>
           </div>
         </div>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1816,9 +1993,9 @@ function AccessibilitySection({
 
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={TypeIcon} label="text size" />
-        <div className="mt-4 flex items-center justify-between gap-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="type-body text-sm font-semibold">Interface text size</p>
             <p className="type-caption text-muted-foreground">
@@ -1832,9 +2009,9 @@ function AccessibilitySection({
             onChange={(textScale) => onChange({ textScale })}
           />
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Accessibility} label="comfort" />
         <div className="mt-4 flex flex-col gap-2">
           <ToggleRow
@@ -1850,16 +2027,16 @@ function AccessibilitySection({
             desc="Firm up borders and text so nothing fades into the background."
           />
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={ShieldCheck} label="built in" />
         <p className="type-caption mt-3 leading-relaxed text-muted-foreground">
           Keyboard navigation and screen-reader semantics are always on — every control
           on this page carries real labels and focus states. Learnyx also respects your
           OS-level reduced-motion preference automatically.
         </p>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -1905,7 +2082,7 @@ function RemindersSection({
 
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Bell} label="study reminders" />
         <p className="type-caption mt-3 text-muted-foreground">
           One gentle nudge when you haven&apos;t studied today — sent only if you&apos;ve
@@ -1921,16 +2098,17 @@ function RemindersSection({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-border/50 bg-card/30 p-4">
             <div className="min-w-0">
               <p className="type-body text-sm font-semibold">Reminder time</p>
-              <p className="type-caption mt-0.5 text-muted-foreground">
-                When the nudge may arrive.
-              </p>
+              <p className="type-caption mt-0.5 text-muted-foreground">When the nudge may arrive.</p>
             </div>
             <Select
               value={String(hour)}
               onValueChange={(v) => void apply({ hour: Number(v) })}
               disabled={saving || !enabled}
             >
-              <SelectTrigger className="h-9 w-[110px] rounded-xl bg-card/50 text-sm" aria-label="Reminder hour">
+              <SelectTrigger
+                className="h-9 w-[110px] rounded-xl bg-card/50 text-sm"
+                aria-label="Reminder hour"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1943,9 +2121,9 @@ function RemindersSection({
             </Select>
           </div>
         </div>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Moon} label="quiet hours" />
         <p className="type-caption mt-3 text-muted-foreground">
           Mute the in-app reminder banner during these hours — nudges wait for morning.
@@ -1996,7 +2174,7 @@ function RemindersSection({
             </div>
           </div>
         </div>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -2016,19 +2194,19 @@ function HelpSection({
 }) {
   return (
     <>
-      <SectionCard>
+      <Panel>
         <div className="flex items-center justify-between gap-3">
           <CardEyebrow icon={Compass} label="lost?" />
           <Button
             variant="outline"
             size="sm"
-            className="interactive-press cursor-pointer rounded-xl border-border/60 bg-card/40 hover:border-primary/40"
+            className="interactive-press cursor-pointer rounded-xl border-border/60 bg-card/40 hover:border-amber-400/40"
             onClick={onReplayTour}
           >
-            <Compass className="size-3.5 text-primary" /> Replay the tour
+            <Compass className="size-3.5 text-amber-300" aria-hidden /> Replay the tour
           </Button>
         </div>
-      </SectionCard>
+      </Panel>
       <ContactSection userEmail={userEmail} displayName={displayName} />
     </>
   );
@@ -2046,8 +2224,8 @@ function DataSection({
   conversationCount: number;
   profile: ProfileShape;
   user?: { name?: string; email?: string } | null;
-  streak: { currentStreak: number; totalHoursStudied: number } | undefined;
-  level: { currentLevel: number; totalXp: number } | undefined;
+  streak: { currentStreak: number; totalHoursStudied: number } | null | undefined;
+  level: { currentLevel: number; totalXp: number } | null | undefined;
 }) {
   const [storageBytes, setStorageBytes] = useState<number | null>(null);
 
@@ -2108,35 +2286,35 @@ function DataSection({
 
   return (
     <>
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={HardDrive} label="your footprint" />
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <FootprintStat label="Saved resources" value={String(savedCount)} />
           <FootprintStat label="AI conversations" value={String(conversationCount)} />
           <FootprintStat label="Study streak" value={streak ? `${streak.currentStreak}d` : "—"} />
-          <FootprintStat label="On this device" value={storageBytes !== null ? formatBytes(storageBytes) : "—"} />
+          <FootprintStat
+            label="On this device"
+            value={storageBytes !== null ? formatBytes(storageBytes) : "—"}
+          />
         </div>
         <p className="type-caption mt-3 text-muted-foreground/70">
           On-device usage includes the offline PDF cache — clearing your browser data
           removes it anytime.
         </p>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Download} label="take your data with you" />
         <p className="type-caption mt-3 text-muted-foreground">
           Download a portable copy of your profile and study stats as JSON. It&apos;s
           your data — Learnyx just keeps it safe.
         </p>
-        <Button
-          className="interactive-press mt-4 cursor-pointer rounded-xl"
-          onClick={handleExport}
-        >
-          <Download className="size-4" /> Export my data
+        <Button className="interactive-press mt-4 cursor-pointer rounded-xl" onClick={handleExport}>
+          <Download className="size-4" aria-hidden /> Export my data
         </Button>
-      </SectionCard>
+      </Panel>
 
-      <SectionCard>
+      <Panel>
         <CardEyebrow icon={Shield} label="privacy by design" />
         <p className="type-caption mt-3 leading-relaxed text-muted-foreground">
           Reading positions, highlights and scratchpad notes live only on this device.
@@ -2144,7 +2322,7 @@ function DataSection({
           sign-in is passwordless by code or username. We collect the minimum needed to
           personalize your study experience, nothing more.
         </p>
-      </SectionCard>
+      </Panel>
     </>
   );
 }
@@ -2152,7 +2330,7 @@ function DataSection({
 function FootprintStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border/50 bg-card/30 p-3.5 text-center">
-      <p className="text-xl font-extrabold text-primary">{value}</p>
+      <p className="text-xl font-extrabold text-amber-300">{value}</p>
       <p className="type-mono mt-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
         {label}
       </p>
@@ -2160,11 +2338,20 @@ function FootprintStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-// ─── Referral section ──────────────────────────────────────────────────
+// ── Referral section ────────────────────────────────────────────────────
+
 function ReferralSection() {
-  const referralInfo = useQuery(api.marketing.getMyReferralCode, {});
+  const referralInfo = obj(
+    useQuery(api.marketing.getMyReferralCode, {}) as
+      | { code: string | null; enabled: boolean }
+      | null,
+  );
   const getOrCreate = useMutation(api.marketing.getOrCreateReferralCode);
-  const referralStats = useQuery(api.marketing.getMyReferralStats, {});
+  const referralStats = obj(
+    useQuery(api.marketing.getMyReferralStats, {}) as
+      | { signedUp: number; converted: number; rewarded: number; totalRewardDays: number }
+      | null,
+  );
   const [copied, setCopied] = useState(false);
 
   // If enabled but no code yet, auto-generate
@@ -2211,26 +2398,31 @@ function ReferralSection() {
       viewport={{ once: true, margin: "-60px" }}
       className="glass-panel relative overflow-hidden rounded-2xl p-6"
     >
-      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/5 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-amber-400/5 blur-3xl" aria-hidden />
       <div className="relative">
-        <p className="type-mono text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+        <p className="type-mono text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
           // refer friends
         </p>
-        <h2 className="mt-2 text-lg font-extrabold tracking-tight">Refer friends, earn premium</h2>
+        <h3 className="mt-2 text-lg font-extrabold tracking-tight">Refer friends, earn premium</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Share your link. When a friend upgrades to premium, you both get bonus days — free premium time, no cost.
+          Share your link. When a friend upgrades to premium, you both get bonus days —
+          free premium time, no cost.
         </p>
 
         {/* Referral link */}
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-border/50 bg-card/[0.03] p-2">
-          <span className="flex-1 truncate font-mono text-xs text-foreground/80">{referralLink}</span>
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-border/50 bg-card/[0.04] p-2">
+          <span className="type-mono flex-1 truncate text-xs text-foreground/80">{referralLink}</span>
           <Button
             size="sm"
             variant="outline"
             className="cursor-pointer gap-1.5 rounded-lg bg-card/50"
             onClick={handleCopy}
           >
-            {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5" />}
+            {copied ? (
+              <Check className="size-3.5 text-emerald-300" aria-hidden />
+            ) : (
+              <Copy className="size-3.5" aria-hidden />
+            )}
             {copied ? "Copied" : "Copy"}
           </Button>
           <Button
@@ -2238,7 +2430,7 @@ function ReferralSection() {
             className="cursor-pointer gap-1.5 rounded-lg"
             onClick={() => void handleShare()}
           >
-            <Share2 className="size-3.5" />
+            <Share2 className="size-3.5" aria-hidden />
             Share
           </Button>
         </div>
@@ -2247,33 +2439,41 @@ function ReferralSection() {
         <div className="mt-4 grid grid-cols-3 gap-3">
           <div className="rounded-xl border border-border/40 bg-card/30 p-3 text-center">
             <p className="type-mono text-2xl font-bold text-gradient">{stats.signedUp}</p>
-            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">Signed up</p>
+            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+              Signed up
+            </p>
           </div>
           <div className="rounded-xl border border-border/40 bg-card/30 p-3 text-center">
             <p className="type-mono text-2xl font-bold text-emerald-300">{stats.converted}</p>
-            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">Converted</p>
+            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+              Converted
+            </p>
           </div>
           <div className="rounded-xl border border-border/40 bg-card/30 p-3 text-center">
-            <p className="type-mono text-2xl font-bold text-primary">{stats.totalRewardDays}</p>
-            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">Days earned</p>
+            <p className="type-mono text-2xl font-bold text-amber-300">{stats.totalRewardDays}</p>
+            <p className="type-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+              Days earned
+            </p>
           </div>
         </div>
 
         <p className="mt-3 text-[10px] text-muted-foreground/60">
-          How it works: your friend must sign up via your link AND upgrade to premium. When their payment is confirmed, you both get bonus days. Self-referrals are blocked.
+          How it works: your friend must sign up via your link AND upgrade to premium.
+          When their payment is confirmed, you both get bonus days. Self-referrals are blocked.
         </p>
       </div>
     </motion.div>
   );
 }
 
-// ─── Contact the team ──────────────────────────────────────────────────
+// ── Contact the team ────────────────────────────────────────────────────
 // Users can write a message (question, advice, complaint, bug report)
 // and the message is delivered straight to the team's Telegram group(s)
 // via the `telegramActions.sendContactMessage` action. Falls back
 // gracefully — if Telegram isn't configured, the message is persisted
 // in the `contactMessages` table for the admin to read from the
 // dashboard.
+
 function ContactSection({
   userEmail,
   displayName,
@@ -2327,19 +2527,17 @@ function ContactSection({
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass-panel relative overflow-hidden rounded-2xl p-6"
     >
-      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/[0.04] blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-teal-400/[0.04] blur-3xl" aria-hidden />
       <div className="relative">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-teal-400/10 text-teal-300 shadow-[0_0_16px_-4px_rgb(45,212,191/0.35)]">
-            <LifeBuoy className="size-4" />
+          <div className="flex size-8 items-center justify-center rounded-lg bg-teal-400/12 text-teal-300 shadow-[0_0_16px_-4px_rgb(45,212,191/0.35)]">
+            <LifeBuoy className="size-4" aria-hidden />
           </div>
           <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-teal-300">
             // contact the team
           </p>
         </div>
-        <h2 className="mt-4 text-lg font-extrabold tracking-tight">
-          We&apos;re here to help.
-        </h2>
+        <h3 className="mt-4 text-lg font-extrabold tracking-tight">We&apos;re here to help.</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Questions, advice, complaints, bug reports — anything. Your message
           goes straight to our Telegram group where the team will reply
@@ -2351,9 +2549,7 @@ function ContactSection({
           {/* Name + email row */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-muted-foreground">
-                Your name
-              </Label>
+              <Label className="text-xs font-semibold text-muted-foreground">Your name</Label>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -2377,9 +2573,7 @@ function ContactSection({
 
           {/* Category picker */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">
-              What is this about?
-            </Label>
+            <Label className="text-xs font-semibold text-muted-foreground">What is this about?</Label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger className="h-11 rounded-xl bg-card/50 text-sm">
                 <SelectValue />
@@ -2396,9 +2590,7 @@ function ContactSection({
 
           {/* Message */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">
-              Your message
-            </Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Your message</Label>
             <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -2415,7 +2607,7 @@ function ContactSection({
           {/* Submit */}
           <div className="flex items-center justify-between gap-3 pt-1">
             <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <MessageSquareText className="size-3.5" />
+              <MessageSquareText className="size-3.5" aria-hidden />
               Delivered to the team&apos;s Telegram group
             </p>
             <Button
@@ -2424,9 +2616,9 @@ function ContactSection({
               className="interactive-press cursor-pointer gap-2 rounded-xl"
             >
               {sending ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <Send className="size-4" />
+                <Send className="size-4" aria-hidden />
               )}
               {sending ? "Sending…" : "Send message"}
             </Button>
@@ -2437,19 +2629,20 @@ function ContactSection({
   );
 }
 
-// ─── Telegram weekly digest linking ───────────────────────────────────
-// Students link their OWN Telegram account (separate from the admin
-// broadcast bot) to receive a personalized progress digest every Monday
-// morning — XP, quiz trends, streak, and a focus tip.
-//
-// Flow: student clicks "Get linking code" → we generate a 6-char code
-// (valid for 10 minutes) → student sends `/start CODE` to the bot → the
-// webhook matches the code + creates the link → student gets a
-// confirmation reply in Telegram. The Settings UI polls `getMyTelegramLink`
-// so the "linked" state appears within a few seconds of the bot reply.
+// ── Telegram weekly digest linking ──────────────────────────────────────
+// Students link their OWN Telegram account to receive a personalized
+// progress digest every Monday morning — XP, quiz trends, streak, and a
+// focus tip. Flow: "Get linking code" → 6-char code (valid 10 minutes) →
+// student sends `/start CODE` to the bot → webhook matches + links. The
+// 1s tick below is a LOCAL countdown for the code expiry, not polling.
+
 function TelegramLinkSection() {
   const friendlyError = useFriendlyError();
-  const link = useQuery(api.telegram.getMyTelegramLink);
+  const link = obj(
+    useQuery(api.telegram.getMyTelegramLink) as
+      | { telegramChatId: string; linkedAt: number; lastDigestSentAt: number | null }
+      | null,
+  );
   const startLink = useMutation(api.telegram.startTelegramLink);
   const unlink = useMutation(api.telegram.unlinkMyTelegram);
   const [code, setCode] = useState<{ code: string; expiresAt: number } | null>(null);
@@ -2515,19 +2708,19 @@ function TelegramLinkSection() {
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass-panel relative overflow-hidden rounded-2xl p-6"
     >
-      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#229ED9]/[0.08] blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[#229ED9]/[0.08] blur-3xl" aria-hidden />
       <div className="relative">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-[#229ED9]/10 text-[#229ED9] shadow-[0_0_16px_-4px_rgb(34,158,217/0.45)]">
-            <TelegramIcon className="size-4" />
+          <div className="flex size-8 items-center justify-center rounded-lg bg-[#229ED9]/12 text-[#229ED9] shadow-[0_0_16px_-4px_rgb(34,158,217/0.45)]">
+            <Send className="size-4" aria-hidden />
           </div>
           <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#229ED9]">
             // weekly digest
           </p>
         </div>
-        <h2 className="mt-4 text-lg font-extrabold tracking-tight">
+        <h3 className="mt-4 text-lg font-extrabold tracking-tight">
           Link Telegram for weekly updates
-        </h2>
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Get a personalized progress report every Monday morning — XP earned,
           quiz trends, your streak, and a focus tip. Honest numbers, no spam,
@@ -2539,12 +2732,10 @@ function TelegramLinkSection() {
           <div className="mt-5 flex flex-col gap-4">
             <div className="flex items-center gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                <Check className="size-4" />
+                <Check className="size-4" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  Telegram linked
-                </p>
+                <p className="text-sm font-semibold text-foreground">Telegram linked</p>
                 <p className="text-xs text-muted-foreground">
                   Chat ID <span className="font-mono">{link?.telegramChatId}</span> · linked{" "}
                   {link?.linkedAt
@@ -2567,9 +2758,9 @@ function TelegramLinkSection() {
               className="interactive-press cursor-pointer gap-2 rounded-xl bg-card/50 text-muted-foreground hover:text-rose-300 disabled:opacity-50"
             >
               {unLinking ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <Unlink className="size-4" />
+                <Unlink className="size-4" aria-hidden />
               )}
               {unLinking ? "Unlinking…" : "Unlink Telegram"}
             </Button>
@@ -2579,18 +2770,19 @@ function TelegramLinkSection() {
           <div className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#229ED9]/20 bg-[#229ED9]/[0.04] p-5 text-center">
               <p className="type-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                your linking code · expires in {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+                your linking code · expires in {Math.floor(secondsLeft / 60)}:
+                {String(secondsLeft % 60).padStart(2, "0")}
               </p>
               <button
                 onClick={() => void handleCopy()}
-                className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-[#229ED9]/30 bg-[#229ED9]/[0.08] px-6 py-4 transition-colors hover:bg-[#229ED9]/[0.12]"
+                className="interactive-press flex cursor-pointer items-center gap-3 rounded-2xl border border-[#229ED9]/30 bg-[#229ED9]/[0.08] px-6 py-4 transition-colors hover:bg-[#229ED9]/[0.12]"
                 title="Click to copy"
               >
                 <span className="font-mono text-3xl font-extrabold tracking-[0.3em] text-[#229ED9]">
                   {code.code}
                 </span>
                 <span className="flex items-center gap-1 rounded-lg bg-[#229ED9]/15 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#229ED9]">
-                  {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+                  {copied ? <Check className="size-3" aria-hidden /> : <Copy className="size-3" aria-hidden />}
                   {copied ? "Copied" : "Copy"}
                 </span>
               </button>
@@ -2598,21 +2790,27 @@ function TelegramLinkSection() {
 
             <div className="rounded-xl border border-border/40 bg-card/30 p-4">
               <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <TelegramIcon className="size-3.5 text-[#229ED9]" />
+                <Send className="size-3.5 text-[#229ED9]" aria-hidden />
                 How to link
               </p>
               <ol className="mt-2 flex flex-col gap-1.5 text-xs text-muted-foreground">
                 <li className="flex gap-2">
                   <span className="font-mono font-bold text-[#229ED9]">1.</span>
-                  Open Telegram and search for our bot (the admin adds it via BotFather, then shares the bot username with you).
+                  Open Telegram and search for our bot (the admin adds it via BotFather, then
+                  shares the bot username with you).
                 </li>
                 <li className="flex gap-2">
                   <span className="font-mono font-bold text-[#229ED9]">2.</span>
-                  Send the message <code className="rounded bg-foreground/10 px-1.5 py-0.5 font-mono text-foreground">/start {code.code}</code> to the bot.
+                  Send the message{" "}
+                  <code className="rounded bg-foreground/10 px-1.5 py-0.5 font-mono text-foreground">
+                    /start {code.code}
+                  </code>{" "}
+                  to the bot.
                 </li>
                 <li className="flex gap-2">
                   <span className="font-mono font-bold text-[#229ED9]">3.</span>
-                  The bot replies with a confirmation. This page will update automatically within a few seconds.
+                  The bot replies with a confirmation. This page will update automatically
+                  within a few seconds.
                 </li>
               </ol>
             </div>
@@ -2623,7 +2821,7 @@ function TelegramLinkSection() {
               variant="outline"
               className="interactive-press cursor-pointer gap-2 rounded-xl bg-card/50 disabled:opacity-50"
             >
-              <RefreshCw className="size-4" />
+              <RefreshCw className="size-4" aria-hidden />
               Generate a new code
             </Button>
           </div>
@@ -2631,24 +2829,21 @@ function TelegramLinkSection() {
           /* Not linked, no code yet (or code expired) — CTA */
           <div className="mt-5 flex flex-col gap-4">
             {codeExpired && (
-              <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[0.06] p-3 text-xs text-primary">
-                <Clock className="size-3.5" />
+              <div className="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-xs text-amber-300">
+                <Clock className="size-3.5" aria-hidden />
                 Your previous code expired. Generate a new one to continue.
               </div>
             )}
             <div className="flex items-start gap-3 rounded-xl border border-border/40 bg-card/30 p-4">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#229ED9]/10 text-[#229ED9]">
-                <Link2 className="size-4" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#229ED9]/12 text-[#229ED9]">
+                <Link2 className="size-4" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  How it works
-                </p>
+                <p className="text-sm font-semibold text-foreground">How it works</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Click "Get linking code" → send the code to our bot in
-                  Telegram → you're linked. Codes expire after 10 minutes.
-                  You'll get one digest every Monday morning — that's it, no
-                  other messages.
+                  Click &quot;Get linking code&quot; → send the code to our bot in Telegram →
+                  you&apos;re linked. Codes expire after 10 minutes. You&apos;ll get one digest
+                  every Monday morning — that&apos;s it, no other messages.
                 </p>
               </div>
             </div>
@@ -2658,9 +2853,9 @@ function TelegramLinkSection() {
               className="interactive-press cursor-pointer gap-2 rounded-xl bg-[#229ED9] text-white hover:bg-[#1b8dc7] disabled:opacity-50"
             >
               {generating ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <Link2 className="size-4" />
+                <Link2 className="size-4" aria-hidden />
               )}
               {generating ? "Generating…" : "Get linking code"}
             </Button>
@@ -2671,11 +2866,10 @@ function TelegramLinkSection() {
   );
 }
 
-// ─── Connect your music ────────────────────────────────────────────────
+// ── Connect your music ──────────────────────────────────────────────────
 // Explains both Spotify + YouTube integration honestly, including their
-// real limitations (Spotify Premium requirement, YouTube requiring a
-// public/embeddable link). CRITICAL: we NEVER store or host user audio —
-// external music streams from the external service's own infrastructure.
+// real limitations. We NEVER store or host user audio — external music
+// streams from the external service's own infrastructure.
 
 function ConnectMusicSection() {
   return (
@@ -2685,74 +2879,70 @@ function ConnectMusicSection() {
       transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="glass-panel rounded-2xl p-6"
     >
-      <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
+      <p className="type-mono text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
         // your music
       </p>
-      <h2 className="type-h1 mt-1">Connect your music</h2>
+      <h3 className="type-h2 mt-1">Connect your music</h3>
       <p className="type-body mt-2 text-muted-foreground">
         Bring your own study playlists — without us ever storing your audio.
-        Both options stream from the external service's own infrastructure.
+        Both options stream from the external service&apos;s own infrastructure.
         We only embed their player.
       </p>
 
       {/* YouTube — works for any account */}
       <div className="mt-5 rounded-xl border border-border/40 bg-card/30 p-4">
         <div className="flex items-center gap-2">
-          <Youtube className="size-5 text-rose-400" />
+          <Youtube className="size-5 text-rose-400" aria-hidden />
           <p className="text-sm font-bold">YouTube</p>
-          <span className="ml-auto rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+          <span className="ml-auto rounded-full bg-emerald-400/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
             Free · No account needed
           </span>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           Paste any public YouTube video or playlist URL into the music
-          player's YouTube tab (the <Youtube className="inline size-3" /> icon
-          in the player bar). The video plays through YouTube's own embedded
+          player&apos;s YouTube tab (the <Youtube className="inline size-3" aria-hidden /> icon
+          in the player bar). The video plays through YouTube&apos;s own embedded
           player — we never store, host, or proxy the audio. Works with any
           YouTube account, no premium subscription required.
         </p>
         <p className="mt-1.5 text-[11px] text-muted-foreground/70">
-          Note: some videos block embedding — if a link doesn't play, try
-          a different one. Look for "study music", "lo-fi beats", or
-          "ambient soundscape" playlists on YouTube.
+          Note: some videos block embedding — if a link doesn&apos;t play, try a
+          different one. Look for &quot;study music&quot;, &quot;lo-fi beats&quot;, or
+          &quot;ambient soundscape&quot; playlists on YouTube.
         </p>
       </div>
 
       {/* Spotify — requires Premium on student's account */}
       <div className="mt-3 rounded-xl border border-border/40 bg-card/30 p-4">
         <div className="flex items-center gap-2">
-          <Music className="size-5 text-emerald-400" />
+          <Music className="size-5 text-emerald-400" aria-hidden />
           <p className="text-sm font-bold">Spotify</p>
-          <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+          <span className="ml-auto rounded-full bg-amber-400/12 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
             Coming soon
           </span>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          We're working on letting you connect your own Spotify account so
+          We&apos;re working on letting you connect your own Spotify account so
           your playlists play right here in Learnyx. The actual audio would
-          stream from Spotify's own licensed infrastructure — we'd never
+          stream from Spotify&apos;s own licensed infrastructure — we&apos;d never
           store or host any of your music.
         </p>
         <p className="mt-1.5 text-[11px] text-muted-foreground/70">
-          Note: Spotify integration requires a Spotify Premium account on
-          the student's side — a real limitation of Spotify's Web Playback
-          SDK, not something we can work around.
+          Note: Spotify integration requires a Spotify Premium account on the
+          student&apos;s side — a real limitation of Spotify&apos;s Web Playback SDK,
+          not something we can work around.
         </p>
       </div>
 
       {/* Copyright notice */}
       <div className="mt-3 flex items-start gap-2 rounded-xl border border-border/30 bg-card/20 px-3 py-2">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400/60" />
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400/60" aria-hidden />
         <p className="text-[11px] leading-relaxed text-muted-foreground/70">
           We never upload, store, or host any user-provided audio files. All
-          external music plays through the original service's own licensed
+          external music plays through the original service&apos;s own licensed
           infrastructure. Learnyx takes on zero hosting liability.
         </p>
       </div>
     </motion.div>
   );
 }
-
-
-
-
