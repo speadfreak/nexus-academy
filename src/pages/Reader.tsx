@@ -797,7 +797,7 @@ export default function Reader() {
   // ─── Loading state ────────────────────────────────────────────────────
   if (reader === undefined) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background dark:bg-[#0B0A08]">
+      <div className="flex min-h-screen items-center justify-center bg-background dark:bg-[#0D120E]">
         <div className="flex flex-col items-center gap-4">
           <div className="relative">
             <div className="absolute -inset-4 animate-spin rounded-full border-2 border-transparent border-t-primary/60" style={{ animationDuration: "2s" }} />
@@ -813,7 +813,7 @@ export default function Reader() {
   // ─── Not found ────────────────────────────────────────────────────────
   if (!item) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background dark:bg-[#0B0A08] px-6 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background dark:bg-[#0D120E] px-6 text-center">
         <div className="relative">
           <div className="absolute -inset-6 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 blur-xl" />
           <div className="relative flex size-20 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/5 backdrop-blur-xl">
@@ -841,7 +841,7 @@ export default function Reader() {
 
   // ─── Main reader ──────────────────────────────────────────────────────
   return (
-    <div ref={rootRef} className="flex h-screen flex-col overflow-hidden bg-background dark:bg-[#0B0A08]">
+    <div ref={rootRef} className="flex h-screen flex-col overflow-hidden bg-background dark:bg-[#0D120E]">
       {/* ═══ TOP CHROME BAR (hidden in study mode) ═══ */}
       {!studyMode && (
         <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-foreground/[0.06] bg-background/80 dark:bg-black/40 px-3 backdrop-blur-2xl sm:px-5">

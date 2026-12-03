@@ -75,7 +75,7 @@ export default function AppPreloader({ ready }: { ready: boolean }) {
           }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden pointer-events-none"
-          style={{ background: "#0B0A08" }}
+          style={{ background: "#0D120E" }}
           role="status"
           aria-label="Loading Learnyx Academy ET 🇪🇹"
         >

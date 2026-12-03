@@ -97,7 +97,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach((meta) => meta.setAttribute("content", theme === "dark" ? "#0B0A08" : "#F7F5F0"));
+      .forEach((meta) => meta.setAttribute("content", theme === "dark" ? "#0D120E" : "#F9F6EF"));
   }, [theme, themeChoice]);
 
   // Follow the OS while the choice is "system".

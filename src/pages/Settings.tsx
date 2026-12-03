@@ -1700,9 +1700,9 @@ function ReaderSection({
 // ═══════════════════════════════════════════════════════════════════════
 
 const THEME_CHOICES: { id: ThemeChoice; title: string; sub: string; icon: typeof Moon; swatch: string }[] = [
-  { id: "dark", title: "Obsidian", sub: "Premium dark", icon: Moon, swatch: "linear-gradient(135deg,#171511,#0B0A08 60%,#1D1A15)" },
+  { id: "dark", title: "Obsidian", sub: "Premium dark", icon: Moon, swatch: "linear-gradient(135deg,#171511,#0D120E 60%,#1D1A15)" },
   { id: "light", title: "Paper", sub: "Warm light", icon: Sun, swatch: "linear-gradient(135deg,#F7F5F0,#EFEAE0 60%,#FFFFFF)" },
-  { id: "system", title: "System", sub: "Follow your OS", icon: Monitor, swatch: "linear-gradient(105deg,#F7F5F0 49.5%,#0B0A08 50.5%)" },
+  { id: "system", title: "System", sub: "Follow your OS", icon: Monitor, swatch: "linear-gradient(105deg,#F7F5F0 49.5%,#0D120E 50.5%)" },
 ];
 
 function AppearanceSection({
