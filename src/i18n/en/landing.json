@@ -5,7 +5,10 @@
     "about": "About",
     "signIn": "Sign in",
     "getStarted": "Get started",
-    "openApp": "Open app"
+    "openApp": "Open app",
+    "howItWorks": "How it works",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "hero": {
     "eyebrow": "🇪🇹 Built for Ethiopian students",

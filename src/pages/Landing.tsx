@@ -31,6 +31,7 @@ import {
   GraduationCap,
   Landmark,
   Languages,
+  ChevronRight,
   Compass,
   Layers,
   Map,
@@ -51,10 +52,19 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform, type MotionStyle } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { CinematicNav, type CinematicNavLink } from "@/components/marketing/CinematicNav";
+import { initHeroSmoothScroll } from "@/lib/hero-scroll";
+import {
+  BookCard,
+  StreakCard,
+  TimerCard,
+  TutorCard,
+  type HeroCardLabels,
+} from "@/components/marketing/HeroCards";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useSchoolFeatureEnabled } from "@/hooks/useSchoolFeature";
@@ -172,260 +182,412 @@ const COMPANION_TAGS = [
   "achievements", "flashcards", "journey", "calendar",
 ];
 
-// ── Nav ─────────────────────────────────────────────────────────────────
-function LandingNav({ authed }: { authed: boolean }) {
-  const [solid, setSolid] = useState(false);
-  const [open, setOpen] = useState(false);
-  const { theme, toggleTheme } = useTheme();
-  const { t } = useTranslation(["landing", "common"]);
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
+// ── Reduced motion — respects BOTH the OS preference and the app's own
+// html.reduce-motion accessibility setting (Settings → Accessibility). ───
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.classList.contains("reduce-motion")),
+  );
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () =>
+      setReduced(
+        mq.matches || document.documentElement.classList.contains("reduce-motion"),
+      );
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
   }, []);
+  return reduced;
+}
 
-  // Lock body scroll while the mobile overlay is open.
+// ── Boot gate — the MERIDIAN Ignition preloader (index.html) lifts its
+// curtain when React commits, signaled via `lx:app-ready`. The hero
+// entrance starts with that curtain lift so the two choreograph into one
+// shot. Hard fallback: never wait longer than 2.2s. ──────────────────────
+function useBootGate(): boolean {
+  const [booted, setBooted] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      (document.documentElement.classList.contains("lx-skip-boot") ||
+        Boolean((window as unknown as Record<string, boolean>).__LX_APP_READY)),
+  );
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [open]);
+    if (booted) return;
+    const onReady = () => setBooted(true);
+    window.addEventListener("lx:app-ready", onReady, { once: true });
+    const fallback = window.setTimeout(() => setBooted(true), 2200);
+    return () => {
+      window.removeEventListener("lx:app-ready", onReady);
+      window.clearTimeout(fallback);
+    };
+  }, [booted]);
+  return booted;
+}
 
-  const links = [
-    { label: t("landing:nav.features"), href: "#companion" },
-    { label: t("landing:nav.library"), href: "#library" },
-    { label: t("landing:howItWorks.eyebrow"), href: "#how" },
-    { label: t("landing:nav.about"), href: "/about", to: true },
-  ];
+// ── Rotating headline — masked word-by-word reveal ──────────────────────
+// Each line of the sequence gets a clean ENTER (words rise out of their
+// own overflow masks), HOLD, and EXIT (masked, staggered back up) — no
+// cross-fades, no ghosting, no clipped leftovers. The key phrase (last
+// line) carries the gold gradient + halo. Under reduced motion (OS or the
+// app's reduce-motion setting) the headline renders as a clean static
+// stack of all three lines with zero animation. The <h1> always carries
+// the full text via aria-label so screen readers read the whole phrase.
+function RotatingHeadline({
+  lines,
+  reduced,
+  booted,
+}: {
+  lines: string[];
+  reduced: boolean;
+  booted: boolean;
+}) {
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    // Rotation only starts once the MERIDIAN Ignition curtain has lifted
+    // (or been skipped) — but the FIRST line's entrance plays on mount so
+    // the LCP paint is never delayed behind the preloader (see Hero).
+    if (reduced || !booted || lines.length <= 1) return;
+    const id = window.setInterval(
+      () => setIdx((i) => (i + 1) % lines.length),
+      3300,
+    );
+    return () => window.clearInterval(id);
+  }, [reduced, booted, lines.length]);
+
+  // Static final state — reduced motion: all three lines, no animation.
+  if (reduced) {
+    return (
+      <h1 className="hero-display mt-6 text-[2.5rem] leading-[1.08] sm:mt-7 sm:text-6xl md:text-7xl">
+        {lines.map((line, i) => (
+          <span key={i} className="block">
+            {i === lines.length - 1 ? (
+              <span className="brush-underline text-gradient">{line}</span>
+            ) : (
+              line
+            )}
+          </span>
+        ))}
+      </h1>
+    );
+  }
+
+  const isKey = idx === lines.length - 1;
+  const words = lines[idx]?.split(" ") ?? [];
 
   return (
-    <>
-      <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300",
-          solid
-            ? "border-b border-border/80 bg-background/85 shadow-[0_1px_24px_-8px_rgb(0_0_0/0.14)] backdrop-blur-xl"
-            : "border-b border-transparent bg-transparent",
-        )}
-      >
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Learnyx Academy home">
-            <img src={logo} alt="" className="size-8 rounded-lg" />
-            <span className="font-display text-lg font-semibold tracking-tight">Learnyx</span>
-            <span className="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-amber-300 sm:inline">
-              ET 🇪🇹
-            </span>
-          </Link>
-
-          <div className="hidden items-center gap-1 md:flex">
-            {links.map((l) =>
-              l.to ? (
-                <Link key={l.href} to={l.href} className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                  {l.label}
-                </Link>
-              ) : (
-                <a key={l.href} href={l.href} className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                  {l.label}
-                </a>
-              ),
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <LanguageSwitcher variant="nav" />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="interactive-press inline-flex size-9 items-center justify-center rounded-full border border-border bg-white/[0.03] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={open}
-              className="interactive-press inline-flex size-9 items-center justify-center rounded-full border border-border bg-white/[0.03] text-foreground md:hidden"
-            >
-              <Menu className="size-4" aria-hidden />
-            </button>
-            {authed ? (
-              <SignatureCTA to="/dashboard" size="md" arrow={false} className="hidden sm:inline-flex">
-                {t("landing:nav.openApp")}
-              </SignatureCTA>
-            ) : (
-              <div className="hidden items-center gap-2 sm:flex">
-                <Link to="/auth" className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                  {t("landing:nav.signIn")}
-                </Link>
-                <SignatureCTA to="/auth" size="md" arrow={false}>
-                  {t("landing:nav.getStarted")}
-                </SignatureCTA>
-              </div>
-            )}
-          </div>
-        </nav>
-      </header>
-
-      {/* Mobile full-screen overlay menu */}
-      {open ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-[60] flex flex-col bg-background/95 backdrop-blur-2xl md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site menu"
-        >
-          <div className="flex h-16 items-center justify-between px-4">
-            <span className="font-display text-lg font-semibold">Learnyx</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close menu"
-              className="interactive-press inline-flex size-9 items-center justify-center rounded-full border border-border"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <nav aria-label="Mobile" className="flex flex-1 flex-col gap-1 px-6 pt-8">
-            {links.map((l, i) => (
-              <motion.div
-                key={l.href}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.06 * i, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {l.to ? (
-                  <Link to={l.href} onClick={() => setOpen(false)} className="block py-3 font-display text-3xl font-semibold">
-                    {l.label}
-                  </Link>
-                ) : (
-                  <a href={l.href} onClick={() => setOpen(false)} className="block py-3 font-display text-3xl font-semibold">
-                    {l.label}
-                  </a>
-                )}
-              </motion.div>
+    <h1
+      aria-label={lines.join(" ")}
+      className="hero-display mt-6 grid text-[2.5rem] leading-[1.08] sm:mt-7 sm:text-6xl md:text-7xl"
+    >
+      {/* Reserve room for a wrapped line so rotation never shifts layout
+          (mobile lines can wrap to 2 rows; desktop lines never do). */}
+      <span aria-hidden="true" className="block min-h-[2.28em] sm:min-h-[1.12em]">
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={`line-${idx}`}
+            className="block text-balance"
+            variants={{
+              hold: { transition: { staggerChildren: 0.055, delayChildren: 0.05 } },
+              exit: {
+                transition: { staggerChildren: 0.028, staggerDirection: -1 },
+              },
+            }}
+            initial="masked"
+            animate="hold"
+            exit="exit"
+          >
+            {words.map((w, wi) => (
+              <span key={wi}>
+                <span
+                  className="inline-block overflow-hidden pb-[0.16em] -mb-[0.16em] align-bottom"
+                >
+                  <motion.span
+                    className={cn(
+                      "inline-block will-change-transform",
+                      isKey && booted && "brush-underline text-gradient hero-key-halo",
+                    )}
+                    variants={{
+                      masked: { y: "115%", opacity: 0 },
+                      hold: {
+                        y: "0%",
+                        opacity: 1,
+                        transition: { duration: 0.62, ease: EASE },
+                      },
+                      exit: {
+                        y: "-115%",
+                        opacity: 0,
+                        transition: { duration: 0.38, ease: [0.5, 0, 0.75, 0.4] },
+                      },
+                    }}
+                  >
+                    {w}
+                  </motion.span>
+                </span>
+                {/* Inter-word space sits OUTSIDE the overflow mask — a
+                    trailing space inside an inline-block gets collapsed. */}
+                {wi < words.length - 1 ? " " : null}
+              </span>
             ))}
-            <div className="mt-8 flex flex-col gap-3">
-              {authed ? (
-                <SignatureCTA to="/dashboard" onClick={() => setOpen(false)}>
-                  {t("landing:nav.openApp")}
-                </SignatureCTA>
-              ) : (
-                <>
-                  <SignatureCTA to="/auth" onClick={() => setOpen(false)}>
-                    {t("landing:nav.getStarted")}
-                  </SignatureCTA>
-                  <GhostCTA to="/auth" >
-                    {t("landing:nav.signIn")}
-                  </GhostCTA>
-                </>
-              )}
-            </div>
-          </nav>
-        </motion.div>
-      ) : null}
-    </>
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </h1>
   );
 }
 
-// ── Hero — the signature scroll moment ──────────────────────────────────
-// The Meskel lattice + aurora field drifts on scroll (transform/opacity
-// only) while the three headline lines stagger in. A thin gold progress
-// line at the very top tracks the whole page — the "signature" cue.
-function Hero({ authed }: { authed: boolean }) {
-  const { t } = useTranslation(["landing", "common"]);
-  const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const latticeY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
-  const latticeOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.25]);
-  const titleY = useTransform(scrollYProgress, [0, 1], ["0%", "38%"]);
-  const progressScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
+// ── Hero product cards + desktop collage ─────────────────────────────
+// The five fixture cards (book tile, AI-tutor chat pair, exam timer ring,
+// streak/XP chip, Squad tile) live in marketing/HeroCards.tsx — shared by
+// the mobile grid and the desktop collage. The collage itself (drift +
+// tilt + spotlight + scroll convergence) is a separate LAZY chunk: it is
+// desktop-only, so mobile never downloads it (see useMedia gate below).
 
-  const lines = [t("landing:hero.title1"), t("landing:hero.title2"), t("landing:hero.title3")];
+const LazyHeroCollage = lazy(() => import("@/components/marketing/HeroCollage"));
+
+let collagePrefetched = false;
+function prefetchHeroCollage() {
+  if (collagePrefetched) return;
+  collagePrefetched = true;
+  void import("@/components/marketing/HeroCollage").catch(() => undefined);
+}
+
+// ── Media-query hook — render-side gating (not just CSS hiding) so each
+// device class mounts ONLY its own hero composition: the desktop collage
+// and its ~20 scroll-motion values never exist on mobile, and the mobile
+// card grid never exists on desktop. Keeps the mobile LCP path lean. ────
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(
+    () =>
+      typeof window !== "undefined" && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, [query]);
+  return match;
+}
+
+// ── Hero — the opening shot ──────────────────────────────────────────────
+// Scroll-pinned cinematic scene: layered depth (Meskel lattice, aurora
+// orbs at three parallax speeds, grain), a pointer-follow spotlight, the
+// rotating masked headline, the floating product-card collage, and the
+// gold signature CTA. As the user scrolls, the headline compresses and
+// the cards converge into the next section. Reduced motion: a calm static
+// composition with simple fades — no parallax, no pointer effects.
+function Hero({ authed }: { authed: boolean }) {
+  const { t } = useTranslation(["landing", "common", "dashboard"]);
+  const ref = useRef<HTMLElement | null>(null);
+  const reduced = useReducedMotion();
+  const booted = useBootGate();
+  const isDesktop = useMedia("(min-width: 1024px)");
+  // Desktop-only chunk — prefetch as soon as we know we're desktop so the
+  // collage floats in with the rest of the entrance, never after.
+  useEffect(() => {
+    if (isDesktop) prefetchHeroCollage();
+  }, [isDesktop]);
+
+  // Lenis — scoped to this section: desktop, fine pointer, motion allowed,
+  // and only while the hero intersects the viewport (see lib/hero-scroll).
+  useEffect(() => {
+    if (!ref.current) return;
+    return initHeroSmoothScroll(ref.current);
+  }, []);
+
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
+
+  // Backdrop layers — three different parallax speeds.
+  const latticeY = useTransform(scrollYProgress, [0, 1], ["0%", "24%"]);
+  const latticeOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.12]);
+  const orbsSlowY = useTransform(scrollYProgress, [0, 1], ["0%", "-14%"]);
+  const orbsFastY = useTransform(scrollYProgress, [0, 1], ["0%", "-30%"]);
+
+  // Content compression — the headline compresses as the scene scrolls.
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -64]);
+  const contentScale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.78], [1, 0]);
+  const cueOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
+
+  const lines = useMemo(
+    () => [
+      t("landing:hero.title1"),
+      t("landing:hero.title2"),
+      t("landing:hero.title3"),
+    ],
+    [t],
+  );
+
+  const collageLabels: HeroCardLabels = {
+    book: t("landing:libraryTypes.textbook"),
+    tutor: t("landing:companion.aiTutor.title"),
+    timer: t("landing:libraryTypes.pastExam"),
+    streak: t("dashboard:home.statStreak"),
+    squad: t("landing:companion.groups.title"),
+    tutorLines: [DEMO_SCRIPT[0].text, DEMO_SCRIPT[1].text],
+  };
+
+  // Neutral scroll styles under reduced motion — static composition.
+  const layer = (node: React.ReactNode, mvStyle: MotionStyle) => (
+    <motion.div
+      aria-hidden
+      className="absolute inset-0"
+      style={reduced ? undefined : mvStyle}
+    >
+      {node}
+    </motion.div>
+  );
 
   return (
-    <section ref={ref} className="relative flex min-h-[100svh] flex-col overflow-hidden">
-      {/* Signature parallax backdrop */}
-      <motion.div aria-hidden style={{ y: latticeY, opacity: latticeOpacity }} className="absolute inset-0">
-        <SignatureBackdrop variant="hero" />
-      </motion.div>
-      {/* Scroll progress — the gold thread */}
-      <motion.div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-[55] h-[2px] origin-left bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400"
-        style={{ scaleX: progressScale }}
-      />
-
-      <motion.div style={{ y: titleY }} className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-20 pt-32 text-center sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <Eyebrow icon={Sparkles}>{t("landing:hero.eyebrow")}</Eyebrow>
-        </motion.div>
-
-        <h1 className="hero-display mt-7 text-[2.6rem] leading-[1.04] sm:text-6xl md:text-7xl">
-          {lines.map((line, i) => (
-            <motion.span
-              key={i}
-              className="block"
-              initial={{ opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12 + i * 0.12, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {i === 1 ? <span className="brush-underline text-gradient">{line}</span> : line}
-            </motion.span>
-          ))}
-        </h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.6 }}
-          className="mt-6 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-lg"
-        >
-          {t("landing:hero.subtitle")}
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65, duration: 0.6 }}
-          className="mt-9 flex flex-wrap items-center justify-center gap-3"
-        >
-          <SignatureCTA to={authed ? "/dashboard" : "/auth"} size="lg">
-            {authed ? t("landing:nav.openApp") : t("landing:hero.cta")}
-          </SignatureCTA>
-          <GhostCTA to="/coverage">{t("landing:hero.coverageCta")} {t("landing:hero.coverageCta2")} {t("landing:hero.coverageCta3")}</GhostCTA>
-        </motion.div>
-
-        {/* Trust line — three quiet facts, no invented numbers */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.85, duration: 0.7 }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground"
-        >
-          {[t("landing:hero.trustLine1"), t("landing:hero.trustLine2"), t("landing:hero.trustLine3")].map((line) => (
-            <span key={line} className="inline-flex items-center gap-1.5">
-              <Check className="size-3.5 text-emerald-400" aria-hidden /> {line}
-            </span>
-          ))}
-        </motion.div>
-      </motion.div>
-
-      {/* Scroll cue */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2 }}
-        className="relative mb-8 flex justify-center"
-        aria-hidden
+    <section
+      ref={ref}
+      id="top"
+      className={cn(
+        "relative",
+        reduced ? "min-h-[100svh]" : "h-[190svh] md:h-[235svh]",
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-col overflow-hidden",
+          reduced
+            ? "min-h-[100svh]"
+            : "sticky top-0 h-[100svh]",
+        )}
       >
-        <ChevronDown className="size-5 animate-bounce text-muted-foreground" />
-      </motion.div>
+        {/* Layer 1 — deepest: Meskel lattice (slowest parallax) */}
+        {layer(<div className="pattern-meskel absolute inset-0" />, { y: latticeY, opacity: latticeOpacity })}
+        {/* Layer 2 — slow aurora field */}
+        {layer(
+          <>
+            <div className="aurora-orb aurora-orb-1" />
+            <div className="aurora-orb aurora-orb-3" />
+          </>,
+          { y: orbsSlowY },
+        )}
+        {/* Layer 3 — fast orbs (opposite drift → depth separation) */}
+        {layer(
+          <>
+            <div className="aurora-orb aurora-orb-4" />
+            <div className="aurora-orb aurora-orb-2" />
+          </>,
+          { y: orbsFastY },
+        )}
+        {/* Layer 4 — film grain (static, masked by the layers above) */}
+        <div aria-hidden className="grain pointer-events-none absolute inset-0" />
+
+        {/* Desktop floating product-card collage (behind the copy) —
+            rendered only on desktop viewports so mobile never pays for it */}
+        {isDesktop ? (
+          <Suspense fallback={null}>
+            <LazyHeroCollage
+              reduced={reduced}
+              progress={scrollYProgress}
+              labels={collageLabels}
+            />
+          </Suspense>
+        ) : null}
+
+        {/* Content column */}
+        <motion.div
+          style={
+            reduced
+              ? undefined
+              : { y: contentY, scale: contentScale, opacity: contentOpacity }
+          }
+          className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-10 pt-24 text-center sm:px-6 sm:pt-28 md:pb-16 md:pt-32"
+        >
+          <motion.div
+            initial={!reduced ? { opacity: 0, y: 14 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE }}
+          >
+            <Eyebrow icon={Sparkles}>{t("landing:hero.eyebrow")}</Eyebrow>
+          </motion.div>
+
+          <RotatingHeadline lines={lines} reduced={reduced} booted={booted} />
+
+          <motion.p
+            initial={!reduced ? { opacity: 0, y: 16 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45, duration: 0.6, ease: EASE }}
+            className="mt-5 max-w-2xl text-balance text-sm leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg"
+          >
+            {t("landing:hero.subtitle")}
+          </motion.p>
+
+          <motion.div
+            initial={!reduced ? { opacity: 0, y: 16 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6, duration: 0.6, ease: EASE }}
+            className="mt-7 flex w-full flex-wrap items-center justify-center gap-3 sm:mt-9 sm:w-auto"
+          >
+            <SignatureCTA
+              to={authed ? "/dashboard" : "/auth"}
+              size="lg"
+              className="cta-glow active:scale-95"
+            >
+              {authed ? t("landing:nav.openApp") : t("landing:hero.cta")}
+            </SignatureCTA>
+            <GhostCTA to="/coverage" size="lg" className="active:scale-95">
+              {t("landing:hero.coverageCta")} {t("landing:hero.coverageCta2")}{" "}
+              {t("landing:hero.coverageCta3")}
+            </GhostCTA>
+          </motion.div>
+
+          {/* Trust line — three quiet facts, no invented numbers */}
+          <motion.div
+            initial={!reduced ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.85, duration: 0.7 }}
+            className="mt-8 hidden flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground sm:mt-10 sm:flex"
+          >
+            {[t("landing:hero.trustLine1"), t("landing:hero.trustLine2"), t("landing:hero.trustLine3")].map((line) => (
+              <span key={line} className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-400" aria-hidden /> {line}
+              </span>
+            ))}
+          </motion.div>
+
+          {/* Mobile product-card grid — the composition stacks neatly;
+              rendered only below lg so desktop never pays for it */}
+          {!isDesktop ? (
+            <motion.div
+              initial={!reduced ? { opacity: 0, y: 18 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.75, duration: 0.55, ease: EASE }}
+              className="mt-8 grid w-full max-w-md grid-cols-2 gap-2.5"
+            >
+              <BookCard label={collageLabels.book} />
+              <TutorCard lines={collageLabels.tutorLines} />
+              <TimerCard label={collageLabels.timer} />
+              <StreakCard label={collageLabels.streak} />
+            </motion.div>
+          ) : null}
+        </motion.div>
+
+        {/* Scroll cue — subtle animated line inside a mouse outline */}
+        <motion.div
+          style={reduced ? undefined : { opacity: cueOpacity }}
+          className="relative z-10 mb-4 flex justify-center md:mb-6"
+          aria-hidden
+        >
+          <span className="flex h-9 w-5 items-start justify-center rounded-full border border-border/80 pt-1.5">
+            <span className="scroll-cue-line block h-2 w-[2px] rounded-full bg-amber-300/90" />
+          </span>
+        </motion.div>
+      </div>
     </section>
   );
 }
@@ -609,7 +771,7 @@ function FounderQuote() {
 export default function Landing() {
   const { isAuthenticated, isLoading } = useAuth();
   const authed = !isLoading && isAuthenticated;
-  const { t } = useTranslation(["landing", "common"]);
+  const { t } = useTranslation(["landing", "common", "footer"]);
   const { enabled: schoolFeatureEnabled } = useSchoolFeatureEnabled();
   const announcements = useQuery(api.marketing.getActiveAnnouncements, {});
 
@@ -621,9 +783,154 @@ export default function Landing() {
     defaultValue: [],
   }) as Array<{ title: string; description: string }>;
 
+  // ── Cinematic nav wiring ────────────────────────────────────────────
+  // "How it works" now uses its own nav key (landing:nav.howItWorks —
+  // "How it works", all 4 languages) instead of the lowercase section
+  // eyebrow. About comes from footer:links.about (already localized).
+  const navLinks = useMemo<CinematicNavLink[]>(
+    () => [
+      {
+        key: "features",
+        label: t("landing:nav.features"),
+        href: "#companion",
+        anchor: true,
+        mega: "features",
+      },
+      {
+        key: "library",
+        label: t("landing:nav.library"),
+        href: "#library",
+        anchor: true,
+        mega: "library",
+      },
+      {
+        key: "how",
+        label: t("landing:nav.howItWorks"),
+        href: "#how",
+        anchor: true,
+      },
+      {
+        key: "about",
+        label: t("footer:links.about"),
+        href: "/about",
+      },
+    ],
+    [t],
+  );
+
+  // Mega-menu panels — live previews built from the same DS primitives
+  // and fixture copy as the hero cards. All labels are localized keys.
+  const megaPanels = useMemo(
+    () => ({
+      features: (
+        <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr]">
+          <div className="grid gap-1.5">
+            {companionFeatures.slice(0, 4).map((f, i) => {
+              const Icon = COMPANION_ICONS[i];
+              if (!Icon) return null;
+              return (
+                <div
+                  key={f.title}
+                  className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-white/[0.03] px-3 py-2"
+                >
+                  <Icon className="size-3.5 shrink-0 text-amber-300" aria-hidden />
+                  <span className="truncate text-xs font-semibold">{f.title}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-white/[0.03] p-3">
+            <div className="rounded-lg border border-border/60 bg-white/[0.04] px-2.5 py-2 text-[11px] leading-snug text-foreground/85 [display:-webkit-box] [-webkit-line-clamp:4] [-webkit-box-orient:vertical] overflow-hidden">
+              {DEMO_SCRIPT[1].text}
+            </div>
+            <a
+              href="#companion"
+              className="mt-auto inline-flex items-center gap-1 text-xs font-bold text-amber-300 transition-colors hover:text-amber-200"
+            >
+              {t("landing:companion.sectionTitle1")} {t("landing:companion.sectionTitle2")}
+              <ChevronRight className="size-3.5" aria-hidden />
+            </a>
+          </div>
+        </div>
+      ),
+      library: (
+        <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr]">
+          <div className="grid gap-1.5">
+            {STREAMS[0].subjects.slice(0, 3).map((s) => (
+              <div
+                key={s.slug}
+                className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-white/[0.03] px-3 py-2"
+              >
+                <s.icon className="size-3.5 shrink-0 text-amber-300" aria-hidden />
+                <span className="flex-1 truncate text-xs font-semibold">{s.name}</span>
+                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">
+                  {t("landing:libraryTypes.textbook")}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-white/[0.03] p-3">
+            {([
+              "textbook",
+              "pastExam",
+              "worksheet",
+              "studentGuide",
+              "teacherGuide",
+            ] as const).map((k) => (
+              <span
+                key={k}
+                className="rounded-lg border border-border/50 bg-white/[0.02] px-2.5 py-1.5 text-[11px] font-semibold text-foreground/80"
+              >
+                {t(`landing:libraryTypes.${k === "pastExam" ? "pastExam" : k}`)}
+              </span>
+            ))}
+            <a
+              href="#library"
+              className="mt-auto inline-flex items-center gap-1 pt-1 text-xs font-bold text-amber-300 transition-colors hover:text-amber-200"
+            >
+              {t("landing:libraryTypes.title")}
+              <ChevronRight className="size-3.5" aria-hidden />
+            </a>
+          </div>
+        </div>
+      ),
+    }),
+    [companionFeatures, t],
+  );
+
+  // Sliding-highlight target: track which landing section owns the
+  // viewport center so the nav highlight rests on the active item.
+  const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const map: Record<string, string> = {
+      companion: "features",
+      library: "library",
+      how: "how",
+    };
+    const els = Object.keys(map)
+      .map((id) => document.getElementById(id))
+      .filter(Boolean) as HTMLElement[];
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActiveKey(map[e.target.id]);
+        }
+      },
+      { rootMargin: "-40% 0px -50% 0px", threshold: 0 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <LandingNav authed={authed} />
+      <CinematicNav
+        links={navLinks}
+        megaPanels={megaPanels}
+        activeKey={activeKey}
+        ariaLabel="Main"
+      />
 
       {/* Announcements — real, admin-managed, rotating */}
       {announcements && announcements.length > 0 ? (
@@ -642,7 +949,7 @@ export default function Landing() {
       <Hero authed={authed} />
 
       {/* How it works — the narrative */}
-      <section id="how" className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+      <section id="how" className="relative mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
         <SectionHeading
           eyebrow={t("landing:howItWorks.eyebrow")}
           eyebrowIcon={Compass}
@@ -668,7 +975,7 @@ export default function Landing() {
       </section>
 
       {/* Streams */}
-      <section id="streams" className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+      <section id="streams" className="relative mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
         <SectionHeading
           eyebrow={t("landing:streams.eyebrow")}
           eyebrowIcon={Layers}
@@ -711,7 +1018,7 @@ export default function Landing() {
       </section>
 
       {/* Library */}
-      <section id="library" className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+      <section id="library" className="relative mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
         <SectionHeading
           eyebrow={t("landing:libraryTypes.eyebrow")}
           eyebrowIcon={BookOpen}
@@ -752,7 +1059,7 @@ export default function Landing() {
       </section>
 
       {/* Companion — the 13-tool system */}
-      <section id="companion" className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
+      <section id="companion" className="relative mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
         <SectionHeading
           eyebrow={t("landing:companion.eyebrow")}
           eyebrowIcon={Wand2}

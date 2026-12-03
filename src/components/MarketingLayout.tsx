@@ -11,20 +11,17 @@
 // PROPS ARE 100% BACK-COMPATIBLE with the old scaffold.
 // ═══════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
   type LucideIcon,
-  Moon,
-  Sun,
   ExternalLink,
 } from "lucide-react";
-import { Link } from "react-router";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { Button } from "@/components/ui/button";
+import { Link, useLocation } from "react-router";
+import { useTranslation } from "react-i18next";
+import { CinematicNav, type CinematicNavLink } from "@/components/marketing/CinematicNav";
 import { Eyebrow, GhostCTA, SignatureCTA } from "@/components/ds";
-import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/use-auth";
 
 interface MarketingLayoutProps {
@@ -51,89 +48,30 @@ const COLOR_MAP = {
 } as const;
 
 // ── Nav ─────────────────────────────────────────────────────────────────
+// The floating glass pill CinematicNav (shared with the Landing page) —
+// morphs on scroll, hides on scroll-down, gold progress line, sliding
+// active highlight, full-screen mobile menu. Labels come from
+// footer:links.* (localized in all 4 languages); the active item follows
+// the current route.
 function MarketingNav() {
-  const [solid, setSolid] = useState(false);
-  const { theme, setTheme } = useTheme();
-  const { isLoading, isAuthenticated } = useAuth();
-  const authed = !isLoading && isAuthenticated;
+  const { t } = useTranslation(["footer"]);
+  const { pathname } = useLocation();
 
-  useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const links = useMemo<CinematicNavLink[]>(
+    () => [
+      { key: "pricing", label: t("footer:links.pricing"), href: "/pricing" },
+      { key: "about", label: t("footer:links.about"), href: "/about" },
+      { key: "faq", label: t("footer:links.faq"), href: "/faq" },
+      { key: "tools", label: t("footer:links.tools"), href: "/tools" },
+    ],
+    [t],
+  );
+
+  // Active route — subtle "you are here" highlight across public pages.
+  const activeKey = links.find((l) => pathname.startsWith(l.href))?.key;
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${
-        solid
-          ? "border-b border-border/80 bg-background/80 shadow-[0_1px_24px_-8px_rgb(0_0_0/0.12)] backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
-      }`}
-    >
-      <nav
-        aria-label="Site"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6"
-      >
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          <img
-            src="/logo.svg"
-            alt=""
-            className="size-8 rounded-lg"
-            loading="eager"
-          />
-          <span className="font-display text-lg font-semibold tracking-tight">
-            Learnyx
-          </span>
-          <span className="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-amber-300 sm:inline">
-            ET 🇪🇹
-          </span>
-        </Link>
-
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link
-            to="/pricing"
-            className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
-          >
-            Pricing
-          </Link>
-          <Link
-            to="/about"
-            className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
-          >
-            About
-          </Link>
-          <Link
-            to="/faq"
-            className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
-          >
-            FAQ
-          </Link>
-          <LanguageSwitcher variant="nav" />
-          <button
-            type="button"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="interactive-press inline-flex size-9 items-center justify-center rounded-full border border-border bg-white/[0.03] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {theme === "dark" ? (
-              <Sun className="size-4" aria-hidden />
-            ) : (
-              <Moon className="size-4" aria-hidden />
-            )}
-          </button>
-          <Button asChild size="sm" className="rounded-full">
-            <Link to={authed ? "/dashboard" : "/auth?returnTo=%2Fdashboard"}>
-              {authed ? "Open app" : "Start free"}
-            </Link>
-          </Button>
-        </div>
-      </nav>
-    </header>
+    <CinematicNav links={links} activeKey={activeKey} ariaLabel="Site" />
   );
 }
 

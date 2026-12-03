@@ -158,3 +158,20 @@ self-colored subject palettes by design — they are objects, not surfaces.
   registry/fixture fragments). Screenshot pipeline:
   `scripts/round2-screens.mjs` (Playwright, light/dark × desktop/360px,
   console-error + horizontal-overflow gates, optional `--states=`).
+
+## Public nav + hero primitives (frontend-rebuild polish pass)
+
+| Piece | File | Notes |
+|---|---|---|
+| CinematicNav | `src/components/marketing/CinematicNav.tsx` | Floating glass pill: scroll morph, hide/show, gold progress line, sliding layoutId highlight, desktop mega-menu (hover + keyboard), theme icon morph. Used by Landing AND MarketingLayout. |
+| CinematicMobileMenu | `src/components/marketing/CinematicMobileMenu.tsx` | Lazy chunk (Radix Dialog). Full-screen mobile menu, staggered rows 44px+, lang+theme controls, pinned CTA + safe-area. |
+| HeroCards | `src/components/marketing/HeroCards.tsx` | The 5 fixture product cards (book / tutor / timer / streak / squad). aria-hidden decorative; localized labels. |
+| HeroCollage | `src/components/marketing/HeroCollage.tsx` | Lazy, desktop-only. Drift (CSS) × depth, scene tilt + pointer spotlight (rAF, IO-paused), scroll convergence. |
+| hero-scroll | `src/lib/hero-scroll.ts` | Lenis scoped to the hero: desktop, fine pointer, no reduced-motion, hero-in-view only. Anchor interception while active. |
+
+Rules still apply: transform/opacity only; every effect respects
+prefers-reduced-motion AND `html.reduce-motion`; one primary action per
+section; both themes designed. New utilities: `.cta-glow`, `.hero-spotlight`,
+`.hero-drift-*`, `.scroll-cue-line`, `.hero-key-halo`, `html.lenis-active`
+(scoped Lenis CSS) — see the CINEMATIC NAV + HERO block at the end of
+`src/index.css`.

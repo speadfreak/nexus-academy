@@ -2841,3 +2841,139 @@ html.reduce-motion .reveal { opacity: 1; transform: none; transition: none; }
   transform: translateX(120%);
 }
 html.reduce-motion .cta-signature::after { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CINEMATIC NAV + HERO — frontend-rebuild hero/nav task
+   Layers: nav pill morph, gold progress line, mega menu, mobile menu,
+   rotating masked headline, floating product cards, pointer spotlight,
+   scroll cue, scoped Lenis. Transform/opacity only; every animation is
+   disabled under prefers-reduced-motion AND html.reduce-motion.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Lenis (activated ONLY by the hero smooth-scroll module on desktop
+   with a fine pointer and no reduced-motion — native scroll otherwise) ── */
+html.lenis-active,
+html.lenis-active body {
+  height: auto;
+}
+html.lenis-active {
+  scroll-behavior: initial;
+}
+.lenis-active.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis-active.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ── Floating nav pill ─────────────────────────────────────────────────
+   The pill morphs with a spring (framer-motion drives transform/opacity);
+   these properties cover the non-spring visual settle. */
+.nav-glass {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+/* ── Primary CTA gold glow (the ambient halo behind the shine sweep) ── */
+.cta-glow::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -2;
+  background: radial-gradient(closest-side, rgb(230 167 46 / 0.4), transparent 72%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+}
+.cta-glow:hover::before {
+  opacity: 1;
+}
+html.reduce-motion .cta-glow::before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-glow::before {
+    opacity: 0;
+  }
+}
+
+/* ── Hero product cards ────────────────────────────────────────────────
+   Outer wrapper = JS tilt (rotateX/rotateY), this inner one = the idle
+   drift loop. Two layers so the two transforms never fight. */
+@keyframes card-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+@keyframes card-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -13px, 0); }
+}
+@keyframes card-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+.hero-card-drift {
+  will-change: transform;
+}
+.hero-drift-a { animation: card-drift-a 6.5s ease-in-out infinite; }
+.hero-drift-b { animation: card-drift-b 8.2s ease-in-out infinite; }
+.hero-drift-c { animation: card-drift-c 5.4s ease-in-out infinite; }
+html.reduce-motion .hero-drift-a,
+html.reduce-motion .hero-drift-b,
+html.reduce-motion .hero-drift-c {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift-a, .hero-drift-b, .hero-drift-c { animation: none !important; }
+}
+
+/* ── Pointer-follow spotlight (desktop, fine pointer, motion OK only) ── */
+.hero-spotlight {
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(230 167 46 / 0.13), transparent 66%);
+  filter: blur(46px);
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-spotlight { display: none; }
+}
+html.reduce-motion .hero-spotlight { display: none; }
+
+/* ── Animated scroll cue ─────────────────────────────────────────────── */
+@keyframes scroll-cue-line {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+.scroll-cue-line {
+  animation: scroll-cue-line 1.9s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+html.reduce-motion .scroll-cue-line {
+  animation: none !important;
+  opacity: 0.4;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-line { animation: none !important; opacity: 0.4; transform: none; }
+}
+
+/* ── Rotating headline ─────────────────────────────────────────────────
+   Word masks are plain overflow-hidden wrappers (Tailwind classes); the
+   key phrase gets a soft gold halo to sit above the gradient text. */
+.hero-key-halo {
+  text-shadow:
+    0 0 26px rgb(230 167 46 / 0.28),
+    0 1px 0 rgb(0 0 0 / 0.04);
+}
+html.reduce-motion .hero-key-halo { text-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-key-halo { text-shadow: none; }
+}
