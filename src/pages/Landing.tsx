@@ -398,7 +398,7 @@ function Hero({ authed }: { authed: boolean }) {
           <SignatureCTA to={authed ? "/dashboard" : "/auth"} size="lg">
             {authed ? t("landing:nav.openApp") : t("landing:hero.cta")}
           </SignatureCTA>
-          <GhostCTA to="/coverage">{t("landing:hero.coverageCta")}</GhostCTA>
+          <GhostCTA to="/coverage">{t("landing:hero.coverageCta")} {t("landing:hero.coverageCta2")} {t("landing:hero.coverageCta3")}</GhostCTA>
         </motion.div>
 
         {/* Trust line — three quiet facts, no invented numbers */}
@@ -494,13 +494,11 @@ function TutorDemo() {
   );
 }
 
-// ── Pricing teaser — real configKeys prices, no invented numbers ────────
+// ── Pricing teaser — links to /pricing (prices come from admin-gated
+// configKeys there; a public page must NEVER call an admin-gated
+// function, so no configKeys query here — honest copy only). ──────────
 function PricingTeaser({ authed }: { authed: boolean }) {
   const { t } = useTranslation(["landing", "common"]);
-  const monthlyRaw = useQuery(api.configKeys.getKeyValue, { key: "PREMIUM_PRICE_ETB" });
-  // getKeyValue returns a tagged union — unwrap to a plain string for display.
-  const monthly = typeof monthlyRaw === "string" ? monthlyRaw : (monthlyRaw && typeof monthlyRaw === "object" && "value" in monthlyRaw && monthlyRaw.value != null ? String(monthlyRaw.value) : null);
-
   return (
     <section className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6">
       <SectionHeading
@@ -511,19 +509,19 @@ function PricingTeaser({ authed }: { authed: boolean }) {
       />
       <Reveal className="mt-10 flex justify-center" delay={120}>
         <div className="glass-panel flex w-full max-w-md flex-col items-center gap-5 rounded-3xl p-8 text-center">
-          <div className="font-display text-5xl font-semibold tracking-tight">
-            {monthly ?? "—"}
+          <div className="font-display text-4xl font-semibold tracking-tight">
+            Premium, for Ethiopia
           </div>
           <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-            ETB / month · premium
+            ETB · flexible durations · no auto-renewal
           </div>
           <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
             <li className="inline-flex items-center gap-2"><Check className="size-4 text-emerald-400" aria-hidden /> Full library + AI tutor + mock exams</li>
             <li className="inline-flex items-center gap-2"><Check className="size-4 text-emerald-400" aria-hidden /> Flexible durations — 1, 3, 6 or 12 months</li>
             <li className="inline-flex items-center gap-2"><Check className="size-4 text-emerald-400" aria-hidden /> 15 free tutor messages a day, forever, on free</li>
           </ul>
-          <SignatureCTA to={authed ? "/upgrade" : "/auth?returnTo=%2Fupgrade"} className="mt-2">
-            See all durations
+          <SignatureCTA to="/pricing" className="mt-2">
+            See current pricing
           </SignatureCTA>
         </div>
       </Reveal>
@@ -747,7 +745,7 @@ export default function Landing() {
             <div className="flex h-full flex-col items-start justify-center gap-3 rounded-2xl border border-dashed border-border p-6">
               <p className="text-sm font-semibold">See exactly what's inside —</p>
               <p className="text-xs text-muted-foreground">the live coverage matrix, real counts, no marketing gloss.</p>
-              <GhostCTA to="/coverage" size="md">{t("landing:hero.coverageCta")}</GhostCTA>
+              <GhostCTA to="/coverage" size="md">{t("landing:hero.coverageCta")} {t("landing:hero.coverageCta2")} {t("landing:hero.coverageCta3")}</GhostCTA>
             </div>
           </Reveal>
         </div>
