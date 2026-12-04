@@ -4,15 +4,26 @@
 //
 // No fabricated stats or testimonials — just a real explanation of how
 // the platform serves each audience.
+//
+// MERIDIAN upgrade (frontend-rebuild round 2): proper eyebrow icons
+// (previously `undefined as never`), SignatureCTA/GhostCTA action rows,
+// Reveal sections, and a heading-hierarchy fix on /for-schools (the deep
+// page used to render a SECOND <h1> inside the layout's content — the
+// rich title now lives in the MarketingLayout hero). All body copy is
+// unchanged.
 
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
-import { motion } from "framer-motion";
-import { type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  GraduationCap,
+  Heart,
+  Presentation,
+  type LucideIcon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 import { MarketingLayout } from "@/components/MarketingLayout";
-import { Button } from "@/components/ui/button";
+import { Eyebrow, GhostCTA, Reveal, SignatureCTA } from "@/components/ds";
 
 interface AudiencePageProps {
   eyebrow: string;
@@ -47,27 +58,19 @@ export function AudiencePage({
       title={title}
       subtitle={subtitle}
     >
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.45 }}
-        className="glass-panel rounded-2xl p-5 sm:p-7"
-      >
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {body}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to={ctaHref}>{cta}</Link>
-          </Button>
-          {secondaryCta && secondaryHref && (
-            <Button asChild variant="outline">
-              <Link to={secondaryHref}>{secondaryCta}</Link>
-            </Button>
-          )}
-        </div>
-      </motion.section>
+      <Reveal>
+        <section className="glass-panel rounded-2xl p-5 sm:p-7">
+          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            {body}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <SignatureCTA to={ctaHref}>{cta}</SignatureCTA>
+            {secondaryCta && secondaryHref && (
+              <GhostCTA to={secondaryHref}>{secondaryCta}</GhostCTA>
+            )}
+          </div>
+        </section>
+      </Reveal>
     </MarketingLayout>
   );
 }
@@ -78,7 +81,7 @@ export function ForStudentsPage() {
   return (
     <AudiencePage
       eyebrow="For Students"
-      eyebrowIcon={undefined as never}
+      eyebrowIcon={GraduationCap}
       title={<>For <span className="text-gradient">Students</span></>}
       subtitle="Your unfair advantage for the EHEEE."
       body="Learnyx is built for the way you actually study — late nights, tight deadlines, and a syllabus that feels endless. The AI tutor is available 24/7, the mock exams score themselves, and the flashcard decks adapt to what you forget. Everything is free for the daily essentials; premium unlocks the deep-practice tools (mock exams, aptitude hub, unlimited AI) when you're ready to commit."
@@ -94,7 +97,7 @@ export function ForTeachersPage() {
   return (
     <AudiencePage
       eyebrow="For Teachers"
-      eyebrowIcon={undefined as never}
+      eyebrowIcon={Presentation}
       eyebrowColor="emerald"
       title={<>For <span className="text-gradient">Teachers</span></>}
       subtitle="A second teacher for every student, after school hours."
@@ -111,7 +114,7 @@ export function ForParentsPage() {
   return (
     <AudiencePage
       eyebrow="For Parents"
-      eyebrowIcon={undefined as never}
+      eyebrowIcon={Heart}
       eyebrowColor="rose"
       title={<>For <span className="text-gradient">Parents</span></>}
       subtitle="Honest tools, honest pricing."
@@ -140,45 +143,28 @@ function SchoolsDeepPage() {
   return (
     <MarketingLayout
       eyebrow="For Schools"
+      eyebrowIcon={Building2}
       eyebrowColor="violet"
-      title={<>For <span className="text-gradient">Schools</span></>}
+      title={
+        <>
+          Bring your entire class onto Learnyx <span className="text-gradient">in minutes</span>
+        </>
+      }
+      subtitle="Not one signup at a time. Set up your school, create classes, share a code — your students join instantly, pre-configured with the right grade and stream. Optional bulk premium means no individual payment friction for your students."
     >
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:py-24">
-        {/* Hero */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center"
-        >
-          <span className="inline-block rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-violet-300">
-            For Schools
-          </span>
-          <h1 className="mt-4 type-display text-gradient">
-            Bring your entire class onto Learnyx in minutes
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl type-body-lg text-muted-foreground">
-            Not one signup at a time. Set up your school, create classes, share a
-            code — your students join instantly, pre-configured with the right
-            grade and stream. Optional bulk premium means no individual payment
-            friction for your students.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="rounded-xl">
-              <Link to="/school-setup">
-                Get your school set up
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-xl bg-white/5">
-              <Link to="/tools">See the tools</Link>
-            </Button>
-          </div>
-        </motion.div>
+      {/* CTA row */}
+      <Reveal>
+        <div className="flex flex-wrap items-center gap-3">
+          <SignatureCTA to="/school-setup">Get your school set up</SignatureCTA>
+          <GhostCTA to="/tools">See the tools</GhostCTA>
+        </div>
+      </Reveal>
 
-        {/* How it works */}
-        <div className="mt-20">
-          <h2 className="text-center type-h2">How it works</h2>
-          <div className="mt-10 grid gap-6 sm:grid-cols-3">
+      {/* How it works */}
+      <Reveal delay={40}>
+        <section className="glass-panel rounded-2xl p-5 sm:p-7">
+          <Eyebrow tone="plum">How it works</Eyebrow>
+          <div className="mt-5 grid gap-6 sm:grid-cols-3">
             {[
               {
                 step: "1",
@@ -195,39 +181,28 @@ function SchoolsDeepPage() {
                 title: "Optional bulk premium",
                 body: "Purchase premium seats in bulk at tiered discounts. Students on a school seat get full premium access — AI tutor, mock exams, the works — without any individual payment friction.",
               },
-            ].map((s, i) => (
-              <motion.div
-                key={s.step}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="glass-panel rounded-2xl p-6"
-              >
+            ].map((s) => (
+              <div key={s.step}>
                 <div className="flex size-10 items-center justify-center rounded-xl bg-violet-400/15 font-mono text-lg font-extrabold text-violet-300">
                   {s.step}
                 </div>
-                <h3 className="mt-4 type-h3">{s.title}</h3>
-                <p className="mt-2 type-body text-muted-foreground">{s.body}</p>
-              </motion.div>
+                <h2 className="mt-4 font-display text-lg font-semibold">{s.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+              </div>
             ))}
           </div>
-        </div>
+        </section>
+      </Reveal>
 
-        {/* Privacy commitment */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-panel mt-16 rounded-3xl border border-emerald-400/20 bg-emerald-400/[0.03] p-8"
-        >
-          <h2 className="type-h2 text-emerald-200">Privacy, stated clearly</h2>
-          <p className="mt-3 max-w-2xl type-body-lg text-foreground/90">
+      {/* Privacy commitment */}
+      <Reveal delay={60}>
+        <div className="glass-panel rounded-3xl border border-emerald-400/20 bg-emerald-400/[0.03] p-6 sm:p-8">
+          <h2 className="hero-display text-2xl text-emerald-200">Privacy, stated clearly</h2>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground/90">
             Teachers see class-wide progress, never individual student data —
             unless a student chooses to share it.
           </p>
-          <p className="mt-4 type-body text-muted-foreground">
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Directors see aggregate class metrics: how many students completed
             today's mission, average quiz accuracy, class-wide weakness radar.
             Individual quiz answers, flashcard weaknesses, notes, and study
@@ -235,35 +210,29 @@ function SchoolsDeepPage() {
             detailed individual progress with their school from Settings — it's
             always the student's choice, never the default.
           </p>
-          <p className="mt-4 type-body text-muted-foreground">
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Because privacy matters, especially for students.
           </p>
-        </motion.div>
+        </div>
+      </Reveal>
 
-        {/* Live pricing calculator */}
-        <SeatPricingCalculator />
+      {/* Live pricing calculator */}
+      <SeatPricingCalculator />
 
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-16 text-center"
-        >
-          <h2 className="type-h2">Ready to set up your school?</h2>
-          <p className="mx-auto mt-3 max-w-xl type-body text-muted-foreground">
+      {/* CTA */}
+      <Reveal delay={40}>
+        <div className="text-center">
+          <h2 className="hero-display text-2xl sm:text-3xl">Ready to set up your school?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             Tell us about your school — we'll get you set up with a director
             dashboard, create your first classes, and walk you through the bulk
             premium process.
           </p>
-          <Button asChild size="lg" className="mt-6 rounded-xl">
-            <Link to="/school-setup">
-              Get your school set up
-            </Link>
-          </Button>
-        </motion.div>
-      </div>
+          <SignatureCTA to="/school-setup" className="mt-6">
+            Get your school set up
+          </SignatureCTA>
+        </div>
+      </Reveal>
     </MarketingLayout>
   );
 }
@@ -276,30 +245,21 @@ function SchoolsDeepPage() {
  */
 function SeatPricingCalculator() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="glass-panel mt-16 rounded-3xl p-8"
-    >
-      <h2 className="type-h2">Bulk seat pricing calculator</h2>
-      <p className="mt-2 type-body text-muted-foreground">
-        Real per-seat rates, set by us. More seats = lower per-seat cost. Pick
-        your seat count and duration to see the total instantly.
-      </p>
-      <SeatPricingCalculatorInner />
-    </motion.div>
+    <Reveal delay={40}>
+      <div className="glass-panel rounded-3xl p-6 sm:p-8">
+        <h2 className="hero-display text-2xl">Bulk seat pricing calculator</h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          Real per-seat rates, set by us. More seats = lower per-seat cost. Pick
+          your seat count and duration to see the total instantly.
+        </p>
+        <LivePricing />
+      </div>
+    </Reveal>
   );
 }
 
-function SeatPricingCalculatorInner() {
-  // Lazy-load the live pricing via a separate component so the page
-  // doesn't block on the query.
-  return <LivePricing />;
-}
-
 function LivePricing() {
+  // CONTRACT: same live tier-pricing query as before — unchanged.
   const pricing = useQuery(api.configKeys.getSchoolSeatPricing);
   const [seatCount, setSeatCount] = useState(30);
   const [duration, setDuration] = useState(3);

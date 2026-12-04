@@ -57,6 +57,23 @@ interface UseLanguageResult {
   supported: typeof SUPPORTED_LANGUAGES;
 }
 
+// DEV-ONLY language override — lets developers preview the Amharic /
+// Afaan Oromoo / Tigrigna (Ge'ez) layouts — headline wrapping, nav, menu —
+// without flipping the production MULTI_LANGUAGE_ENABLED flag. Append
+// ?lang=am|om|ti to any URL in a DEV build. Production builds compile
+// this to a constant null (import.meta.env.DEV is false), so production
+// behavior is byte-for-byte identical.
+const DEV_LANG_OVERRIDE: Lang | null = import.meta.env.DEV
+  ? (() => {
+      try {
+        const v = new URLSearchParams(window.location.search).get("lang");
+        return v === "am" || v === "om" || v === "ti" ? v : null;
+      } catch {
+        return null;
+      }
+    })()
+  : null;
+
 export function useLanguage(): UseLanguageResult {
   const { i18n } = useTranslation();
   // Shared subscriptions (AppBootstrap) — the flag + profile are app-shell
@@ -64,7 +81,7 @@ export function useLanguage(): UseLanguageResult {
   const { multiLanguageEnabled: enabledQuery, profile } = useAppBootstrap();
   const updateProfile = useMutation(api.profile.updateProfile);
 
-  const enabled = enabledQuery === true;
+  const enabled = enabledQuery === true || DEV_LANG_OVERRIDE !== null;
   const loading = enabledQuery === undefined || (enabled && profile === undefined);
 
   // The effective language: forced to "en" when disabled, otherwise the
@@ -82,7 +99,8 @@ export function useLanguage(): UseLanguageResult {
     return DEFAULT_LANGUAGE as Lang;
   };
 
-  const language = computeLanguage();
+  // Dev override wins over everything (profile, localStorage, detection).
+  const language = DEV_LANG_OVERRIDE ?? computeLanguage();
 
   // Keep i18n in sync — whenever the effective language changes (because
   // the gate flipped, the user signed in, or they switched), push it to

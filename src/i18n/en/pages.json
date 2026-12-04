@@ -178,5 +178,89 @@
       "cta": "Choose a plan"
     },
     "note": "Prices and durations are managed live by the admin and shown on the /upgrade page. This page is a summary — for the exact current pricing, visit /upgrade."
+  },
+  "partner": {
+    "noPayoutsYet": "No payouts yet. Once your payable balance reaches {{min}} ETB, the platform sends your TeleBirr payment and it appears here.",
+    "partnerBadge": "Learnyx partner",
+    "pausedNotice": "New referrals are currently paused. Your existing earnings and payout history remain fully visible below — nothing is lost.",
+    "yourLink": "your link",
+    "copied": "Copied",
+    "copy": "Copy",
+    "visits": "Visits",
+    "signups": "Signups",
+    "paying": "Paying",
+    "conversionNote": "of visits became paying students",
+    "earnings": "Earnings",
+    "pending": "Pending",
+    "pendingHint": "in the hold window",
+    "payable": "Payable",
+    "payableHint": "ready to be paid",
+    "paid": "Paid",
+    "paidHint": "sent via TeleBirr",
+    "lifetimeEarned": "Lifetime earned",
+    "paidOut": "paid out",
+    "runningBalance": "running balance",
+    "last30": "Last 30 days",
+    "campaigns": "Campaign performance",
+    "visitsShort": "visits",
+    "signupsShort": "signups",
+    "payouts": "Payout history",
+    "sent": "sent",
+    "howItWorks": "How it works",
+    "hours": "hours"
+  },
+  "coverage": {
+    "nav": {
+      "startFree": "Start free"
+    },
+    "eyebrow": "Honest coverage · no inflation",
+    "title1": "See",
+    "title2": "exactly",
+    "title3": "what's inside",
+    "lede": "Every subject. Every grade. Every content type. This is the real state of our library — filled cells mean we have it, dimmed cells are gaps we're working to fill. No inflating numbers, no hidden counts.",
+    "stats": {
+      "total": "total resources",
+      "subjects": "subjects",
+      "cells": "cells",
+      "filled": "filled"
+    },
+    "filters": {
+      "label": "Filters",
+      "allStreams": "All streams",
+      "allTypes": "All types"
+    },
+    "totals": {
+      "byGrade": "By grade",
+      "byContentType": "By content type",
+      "byStream": "By stream"
+    },
+    "premium": {
+      "title": "Some resources are premium",
+      "body": "Free trial gives you 14 active days to explore everything — keep your account, cancel anytime.",
+      "cta": "Start free trial",
+      "secondary": "Open the library"
+    },
+    "streamMeta": "{{subjects}} subjects · {{resources}} resources",
+    "table": {
+      "subject": "Subject",
+      "total": "Total"
+    },
+    "tooltip": {
+      "allTypes": "all types",
+      "gap": "gap (nothing here yet)",
+      "resource": "resource"
+    },
+    "empty": {
+      "title": "Library is being curated",
+      "body": "We're still uploading our first batch of textbooks, past exams, and worksheets. Check back soon — new resources land every week.",
+      "cta": "Back to home"
+    }
+  },
+  "notFound": {
+    "eyebrow": "Error 404",
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist in this library.",
+    "homeCta": "Back to Learnyx Academy ET 🇪🇹",
+    "footerNote": "Learnyx Academy ET 🇪🇹 — The exam room shouldn't be a surprise."
   }
 }

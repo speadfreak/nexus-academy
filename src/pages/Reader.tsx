@@ -797,7 +797,7 @@ export default function Reader() {
   // ─── Loading state ────────────────────────────────────────────────────
   if (reader === undefined) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background dark:bg-[#0B0A08]">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <div className="relative">
             <div className="absolute -inset-4 animate-spin rounded-full border-2 border-transparent border-t-primary/60" style={{ animationDuration: "2s" }} />
@@ -813,22 +813,22 @@ export default function Reader() {
   // ─── Not found ────────────────────────────────────────────────────────
   if (!item) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background dark:bg-[#0B0A08] px-6 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-center">
         <div className="relative">
           <div className="absolute -inset-6 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 blur-xl" />
-          <div className="relative flex size-20 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/5 backdrop-blur-xl">
+          <div className="relative flex size-20 items-center justify-center rounded-2xl border border-border bg-card backdrop-blur-xl">
             <Lock className="size-8 text-rose-400" />
           </div>
         </div>
         <div>
-          <h1 className="type-h1 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-transparent">
+          <h1 className="font-display type-h1 bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-transparent">
             Document not available
           </h1>
           <p className="type-body mt-2 text-muted-foreground">
             It may have been removed, or you need to sign in to read it.
           </p>
         </div>
-        <Button asChild variant="outline" className="rounded-xl border-foreground/10 bg-foreground/5">
+        <Button asChild variant="outline" className="rounded-xl border-border bg-card">
           <Link to="/dashboard">
             <ArrowLeft className="size-4" /> Back to the library
           </Link>
@@ -841,17 +841,17 @@ export default function Reader() {
 
   // ─── Main reader ──────────────────────────────────────────────────────
   return (
-    <div ref={rootRef} className="flex h-screen flex-col overflow-hidden bg-background dark:bg-[#0B0A08]">
+    <div ref={rootRef} className="flex h-screen flex-col overflow-hidden bg-background">
       {/* ═══ TOP CHROME BAR (hidden in study mode) ═══ */}
       {!studyMode && (
-        <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-foreground/[0.06] bg-background/80 dark:bg-black/40 px-3 backdrop-blur-2xl sm:px-5">
+        <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-3 backdrop-blur-2xl sm:gap-3 sm:px-5">
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
           <Button
             asChild
             variant="ghost"
             size="icon"
-            className="size-9 shrink-0 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground"
+            className="interactive-press size-9 shrink-0 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground"
           >
             <Link to="/dashboard" aria-label="Back to the library">
               <ArrowLeft className="size-4" />
@@ -859,14 +859,14 @@ export default function Reader() {
           </Button>
 
           <div className="min-w-0 flex-1">
-            <p className="type-h3 truncate text-foreground">{item.title}</p>
+            <h1 className="font-display type-h3 truncate leading-tight text-foreground">{item.title}</h1>
             <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
               <span className="type-caption hidden truncate text-muted-foreground sm:inline">{item.subjectName}</span>
-              <span className="hidden size-1 shrink-0 rounded-full bg-foreground/20 sm:block" />
+              <span className="hidden size-1 shrink-0 rounded-full bg-border sm:block" />
               <span className="type-caption hidden text-muted-foreground sm:inline">Grade {item.grade}</span>
               {item.examYear && (
                 <>
-                  <span className="hidden size-1 shrink-0 rounded-full bg-foreground/20 sm:block" />
+                  <span className="hidden size-1 shrink-0 rounded-full bg-border sm:block" />
                   <span className="type-caption hidden text-muted-foreground sm:inline">{item.examYear}</span>
                 </>
               )}
@@ -880,18 +880,18 @@ export default function Reader() {
               </span>
               {item.fileSizeBytes && (
                 <>
-                  <span className="hidden size-1 shrink-0 rounded-full bg-foreground/20 sm:block" />
+                  <span className="hidden size-1 shrink-0 rounded-full bg-border sm:block" />
                   <span className="type-caption hidden text-muted-foreground/60 sm:inline">{formatBytes(item.fileSizeBytes)}</span>
                 </>
               )}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <Button
               variant="ghost"
               size="icon"
-              className="size-9 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground"
+              className="interactive-press size-9 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground"
               onClick={() => void toggleBookmark({ contentId: item._id })}
               aria-label={reader?.bookmarked ? "Remove bookmark" : "Bookmark this document"}
             >
@@ -902,7 +902,7 @@ export default function Reader() {
             <Button
               size="sm"
               onClick={enterStudyMode}
-              className="gap-1.5 rounded-xl border border-amber-300/25 bg-gradient-to-b from-amber-300/15 to-amber-400/[0.06] text-amber-700 dark:text-amber-200 shadow-[0_0_20px_-6px_rgba(251,191,36,0.35)] transition-all hover:from-amber-300/25 hover:to-amber-400/10"
+              className="interactive-press gap-1.5 rounded-xl border border-amber-400/30 bg-gradient-to-b from-amber-400/15 to-amber-500/[0.06] text-amber-700 shadow-[0_0_20px_-6px_rgba(230,167,46,0.45)] transition-all hover:from-amber-400/25 hover:to-amber-500/10 dark:text-amber-200"
               aria-label="Enter Study Mode"
               title="Study Mode — focused session with timer and quick actions"
             >
@@ -914,7 +914,7 @@ export default function Reader() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-1.5 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-400/10 hover:text-amber-700 dark:hover:text-amber-700 dark:text-amber-200"
+                className="interactive-press gap-1.5 rounded-xl text-amber-700 transition-all hover:bg-amber-400/10 hover:text-amber-800 dark:text-amber-300 dark:hover:bg-amber-400/10"
                 onClick={() => void handleGenerateFlashcards()}
                 disabled={generatingFlashcards}
                 aria-label="Generate flashcards from this page"
@@ -933,16 +933,16 @@ export default function Reader() {
                 onClick={() => setExamMode(true)}
                 aria-label="Enter exam mode"
                 title="Exam mode — timed, no pausing"
-                className="size-9 rounded-xl text-amber-700 dark:text-amber-300 transition-all duration-200 hover:bg-amber-400/10 hover:text-amber-700 dark:hover:text-amber-700 dark:text-amber-200"
+                className="interactive-press size-9 rounded-xl text-amber-700 transition-all duration-200 hover:bg-amber-400/10 hover:text-amber-800 dark:text-amber-300 dark:hover:bg-amber-400/10"
               >
                 <Maximize2 className="size-4" />
               </Button>
             )}
-            <div className="mx-1 h-5 w-px bg-foreground/10" />
+            <div className="mx-1 h-5 w-px bg-border" />
             <Button
               variant="ghost"
               size="icon"
-              className="hidden size-9 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground sm:flex"
+              className="interactive-press hidden size-9 rounded-xl text-muted-foreground transition-all duration-200 hover:bg-foreground/5 hover:text-foreground sm:flex"
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               title={isFullscreen ? "Exit fullscreen (f)" : "Fullscreen (f)"}
@@ -953,7 +953,7 @@ export default function Reader() {
               variant="ghost"
               size="icon"
               className={cn(
-                "size-9 rounded-xl transition-all duration-200",
+                "interactive-press size-9 rounded-xl transition-all duration-200",
                 panelOpen ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
               )}
               onClick={() => setPanelOpen((open) => !open)}
@@ -968,7 +968,7 @@ export default function Reader() {
 
       {/* ═══ STUDY CONTEXT HEADER — the learning-journey strip ═══ */}
       {!studyMode && docReady && (
-        <div className="relative z-20 flex h-9 shrink-0 items-center gap-2.5 border-b border-foreground/[0.04] bg-background/70 dark:bg-black/30 px-3 backdrop-blur-xl sm:px-5">
+        <div className="relative z-20 flex h-9 shrink-0 items-center gap-2.5 border-b border-border/50 bg-background/70 px-3 backdrop-blur-xl sm:px-5">
           {currentChapter ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="type-mono shrink-0 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
@@ -981,19 +981,19 @@ export default function Reader() {
               {item.subjectName} · Grade {item.grade}
             </span>
           )}
-          <span className="size-1 shrink-0 rounded-full bg-foreground/20" />
+          <span className="size-1 shrink-0 rounded-full bg-border" />
           <span className="type-mono shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
             Page {pageNumber} of {numPages}
           </span>
           {readingLeft && (
             <>
-              <span className="hidden size-1 shrink-0 rounded-full bg-foreground/20 sm:block" />
+              <span className="hidden size-1 shrink-0 rounded-full bg-border sm:block" />
               <span className="type-mono hidden shrink-0 text-[10px] text-muted-foreground/50 sm:block">{readingLeft}</span>
             </>
           )}
           {numPages && numPages > 1 && (
             <div className="ml-auto hidden w-36 items-center gap-2 sm:flex">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-foreground/[0.06]">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-all duration-300 ease-out"
                   style={{ width: `${(pageNumber / numPages) * 100}%` }}
@@ -1040,10 +1040,10 @@ export default function Reader() {
                 animate={{ y: 0, opacity: 1 }}
                 className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-center px-3 pt-3"
               >
-                <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-300/20 bg-background/85 dark:bg-black/70 py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
+                <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-400/25 bg-card/90 py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
                   <Brain className="size-4 shrink-0 text-amber-700 dark:text-amber-300" />
                   <span className="type-caption max-w-[180px] truncate font-semibold text-foreground/85 sm:max-w-xs">{item.title}</span>
-                  <span className="type-mono flex items-center gap-1 rounded-lg border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[11px] tabular-nums text-amber-700 dark:text-amber-200">
+                  <span className="type-mono flex items-center gap-1 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[11px] tabular-nums text-amber-700 dark:text-amber-200">
                     <Timer className="size-3" /> {formatClock(studySeconds)}
                   </span>
                   <span className="type-mono hidden text-[10px] tabular-nums text-muted-foreground/50 sm:block">
@@ -1052,7 +1052,7 @@ export default function Reader() {
                   <button
                     type="button"
                     onClick={exitStudyMode}
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-amber-700 dark:text-amber-200/80 transition-all hover:bg-amber-300/15 hover:text-amber-700 dark:hover:text-amber-700 dark:text-amber-100"
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-amber-700 transition-all hover:bg-amber-400/15 hover:text-amber-800 dark:text-amber-200/80 dark:hover:text-amber-100"
                     aria-label="Exit Study Mode"
                     title="Exit Study Mode"
                   >
@@ -1083,7 +1083,7 @@ export default function Reader() {
                       type="button"
                       onClick={() => void handleQuickAction(action.id)}
                       disabled={asking}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-400/20 bg-background/80 dark:bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-teal-700 dark:text-teal-200 backdrop-blur-2xl transition-all hover:bg-teal-400/10 disabled:opacity-40 active:scale-95"
+                      className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-400/20 bg-card/85 px-3 py-1.5 text-[11px] font-semibold text-teal-700 backdrop-blur-2xl transition-all hover:bg-teal-400/10 disabled:opacity-40 active:scale-95 dark:text-teal-200"
                     >
                       <action.icon className="size-3" /> {action.label}
                     </button>
@@ -1102,7 +1102,7 @@ export default function Reader() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.16 }}
-                className="fixed z-[70] w-[300px] max-w-[92vw] overflow-hidden rounded-2xl border border-teal-400/25 bg-background/95 dark:bg-[#12110E]/95 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.9),0_0_30px_-10px_rgba(230,167,46,0.2)] backdrop-blur-2xl"
+                className="fixed z-[70] w-[300px] max-w-[92vw] overflow-hidden rounded-2xl border border-border bg-popover/95 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.45),0_0_30px_-10px_rgba(230,167,46,0.2)] backdrop-blur-2xl"
                 style={{
                   left: Math.max(8, Math.min(selectionPoint.x - 150, (typeof window !== "undefined" ? window.innerWidth : 400) - 308)),
                   top: Math.max(8, selectionPoint.y - 96),
@@ -1132,10 +1132,10 @@ export default function Reader() {
                       className={cn(
                         "flex cursor-pointer flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[10px] font-semibold transition-all active:scale-95 disabled:opacity-40",
                         action.id === "highlight"
-                          ? "border-amber-300/25 bg-amber-300/[0.06] text-amber-700 dark:text-amber-200 hover:bg-amber-300/[0.14]"
+                          ? "border-amber-400/25 bg-amber-400/[0.07] text-amber-700 dark:text-amber-200 hover:bg-amber-400/[0.15]"
                           : action.id === "flashcard"
                             ? "border-primary/25 bg-primary/[0.07] text-primary hover:bg-primary/[0.14]"
-                            : "border-foreground/[0.07] bg-foreground/[0.03] text-foreground/75 hover:border-teal-400/30 hover:bg-teal-400/[0.08] hover:text-teal-700 dark:hover:text-teal-700 dark:text-teal-200",
+                            : "border-border/70 bg-muted/30 text-foreground/75 hover:border-teal-400/35 hover:bg-teal-400/[0.09] hover:text-teal-700 dark:text-teal-200/90 dark:hover:text-teal-200",
                       )}
                     >
                       {generatingFlashcards && action.id === "flashcard" ? (
@@ -1224,12 +1224,12 @@ export default function Reader() {
                   transition={{ type: "spring", stiffness: 350, damping: 35 }}
                   role="complementary"
                   aria-labelledby="reader-panel-title"
-                  className="absolute bottom-0 right-0 top-0 z-50 flex w-[88%] max-w-[400px] flex-col border-l border-foreground/[0.08] bg-background/95 dark:bg-[#12110E]/95 shadow-[-24px_0_80px_-24px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:static sm:z-auto sm:w-[380px] sm:max-w-none sm:shadow-none xl:w-[410px]"
+                  className="absolute bottom-0 right-0 top-0 z-50 flex w-[88%] max-w-[400px] flex-col border-l border-border bg-popover/95 shadow-[-24px_0_80px_-24px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:static sm:z-auto sm:w-[380px] sm:max-w-none sm:shadow-none xl:w-[410px]"
                 >
                   <div className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-primary/20 to-transparent sm:hidden" />
 
                   {/* Tab bar */}
-                  <div className="relative flex shrink-0 items-center gap-1 border-b border-foreground/[0.06] px-2 py-2">
+                  <div className="relative flex shrink-0 items-center gap-1 border-b border-border/70 px-2 py-2">
                     <span id="reader-panel-title" className="sr-only">Reader tools</span>
                     {(
                       [
@@ -1247,11 +1247,11 @@ export default function Reader() {
                         aria-controls={`reader-panel-${tab.id}`}
                         title={tab.desc}
                         className={cn(
-                          "interactive-press relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 type-caption font-semibold transition-all duration-200",
+                          "interactive-press relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 type-caption font-semibold uppercase tracking-wide transition-all duration-200",
                           panelTab === tab.id
                             ? tab.id === "companion"
-                              ? "text-teal-700 dark:text-teal-300"
-                              : "text-primary"
+                              ? "bg-teal-400/[0.08] text-teal-700 dark:text-teal-300"
+                              : "bg-primary/[0.08] text-primary"
                             : "text-muted-foreground/60 hover:bg-foreground/[0.03] hover:text-muted-foreground",
                         )}
                       >
@@ -1297,9 +1297,9 @@ export default function Reader() {
                     {/* ── Videos ── */}
                     {panelTab === "videos" && (
                       <div id="reader-panel-videos" className="space-y-3 p-3">
-                        <div className="relative overflow-hidden rounded-xl border border-rose-500/15 bg-gradient-to-br from-rose-500/[0.05] to-transparent p-3.5">
-                          <div className="absolute -right-4 -top-4 size-16 rounded-full bg-rose-500/5 blur-xl" />
-                          <p className="type-h3 relative flex items-center gap-2 text-foreground">
+                        <div className="relative overflow-hidden rounded-xl border border-border/70 bg-gradient-to-br from-rose-400/[0.06] to-transparent p-3.5">
+                          <div className="absolute -right-4 -top-4 size-16 rounded-full bg-rose-400/8 blur-xl" />
+                          <p className="font-display type-h3 relative flex items-center gap-2 text-foreground">
                             <Youtube className="size-3.5 text-rose-400" /> Topic Videos
                           </p>
                           <p className="type-caption relative mt-2 leading-relaxed text-muted-foreground/80">
@@ -1475,7 +1475,7 @@ export default function Reader() {
 
                         <div className="flex gap-2 px-3 pt-2">
                           <label htmlFor="scratch-expression" className="sr-only">Expression to evaluate</label>
-                          <div className="flex flex-1 items-center gap-2 rounded-xl border border-foreground/[0.08] bg-foreground/[0.03] px-2.5 py-1 transition-all duration-200 focus-within:border-emerald-400/30">
+                          <div className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-muted/30 px-2.5 py-1 transition-all duration-200 focus-within:border-emerald-400/40">
                             <Input
                               id="scratch-expression"
                               value={scratchInput}
@@ -1486,11 +1486,11 @@ export default function Reader() {
                                 }
                               }}
                               placeholder="e.g. sqrt(144) or (2*3.14*6371)/(24)"
-                              className="h-7 flex-1 rounded-lg border-0 bg-transparent px-0 type-mono text-xs shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/30"
+                              className="type-mono h-7 flex-1 rounded-lg border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/30"
                             />
                             <Button
                               size="sm"
-                              className="h-7 shrink-0 cursor-pointer rounded-lg border-0 bg-emerald-400/10 px-2 text-emerald-400 hover:bg-emerald-400/20"
+                              className="h-7 shrink-0 cursor-pointer rounded-lg border-0 bg-emerald-400/10 px-2 text-emerald-700 hover:bg-emerald-400/20 dark:text-emerald-300"
                               onClick={() => void handleEvaluate()}
                               disabled={evaluating}
                             >
@@ -1503,10 +1503,10 @@ export default function Reader() {
                           <div className="mx-3 mt-2">
                             <p
                               className={cn(
-                                "rounded-lg border px-3 py-2 type-mono text-xs transition-all duration-200",
+                                "type-mono rounded-lg border px-3 py-2 text-xs transition-all duration-200",
                                 scratchResult.startsWith("⚠")
-                                  ? "border-rose-400/20 bg-rose-400/[0.05] text-rose-300"
-                                  : "border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-300",
+                                  ? "border-rose-400/25 bg-rose-400/[0.06] text-rose-600 dark:text-rose-300"
+                                  : "border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-700 dark:text-emerald-300",
                               )}
                             >
                               {scratchResult}
@@ -1522,7 +1522,7 @@ export default function Reader() {
                             setScratchSaved(false);
                           }}
                           placeholder="Write workings, formulas, summaries…"
-                          className="mx-3 mt-2.5 min-h-0 flex-1 resize-none rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-3 font-mono text-[12px] leading-[1.7] text-foreground/85 outline-none transition-all duration-200 placeholder:text-muted-foreground/30 focus:border-primary/30"
+                          className="mx-3 mt-2.5 min-h-0 flex-1 resize-none rounded-xl border border-border/60 bg-muted/20 p-3 font-mono text-[12px] leading-[1.7] text-foreground/85 outline-none transition-all duration-200 placeholder:text-muted-foreground/30 focus:border-primary/40"
                         />
 
                         <div className="flex items-center justify-between gap-2 p-3">
@@ -1554,8 +1554,8 @@ export default function Reader() {
 
       {/* ═══ RELATED RESOURCES STRIP ═══ */}
       {!studyMode && relatedItems.length > 0 && (
-        <footer className="relative z-20 shrink-0 border-t border-foreground/[0.06] bg-background/80 dark:bg-black/40 backdrop-blur-xl">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-foreground/[0.08] to-transparent" />
+        <footer className="relative z-20 shrink-0 border-t border-border/60 bg-background/80 backdrop-blur-xl">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/15 to-transparent" />
           <div className="px-4 py-3 sm:px-5">
             <p className="type-mono mb-2.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/40">
               related resources · shared topics
@@ -1565,7 +1565,7 @@ export default function Reader() {
                 <Link
                   key={relatedItem._id}
                   to={`/read/${relatedItem._id}`}
-                  className="group flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] px-3.5 py-2.5 transition-all duration-200 hover:border-primary/20 hover:bg-foreground/[0.04]"
+                  className="group flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 px-3.5 py-2.5 transition-all duration-200 hover:border-primary/30 hover:bg-card"
                 >
                   <div className="flex size-7 items-center justify-center rounded-lg bg-primary/[0.08]">
                     <MessageSquare className="size-3.5 text-primary/70 transition-colors group-hover:text-primary" />

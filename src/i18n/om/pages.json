@@ -8,10 +8,22 @@
     "subtitle": "Deebii dhugaa gaafat barattoota dhugaa."
   },
   "audiences": {
-    "students": { "title": "Barattootaaf", "subtitle": "Mallaqa kan hin qopheessne EHEEE" },
-    "teachers": { "title": "Barsiisotaaf", "subtitle": "Barsiisa lammata barattoota hundaaf, yeroo mana barummaa booda." },
-    "parents": { "title": "Abbaamansaaf", "subtitle": "Meessalee dhugaa, gatii dhugaa." },
-    "schools": { "title": "Mana Barumaaf", "subtitle": "Barsiisa kee guutii, hin jijjiiri." }
+    "students": {
+      "title": "Barattootaaf",
+      "subtitle": "Mallaqa kan hin qopheessne EHEEE"
+    },
+    "teachers": {
+      "title": "Barsiisotaaf",
+      "subtitle": "Barsiisa lammata barattoota hundaaf, yeroo mana barummaa booda."
+    },
+    "parents": {
+      "title": "Abbaamansaaf",
+      "subtitle": "Meessalee dhugaa, gatii dhugaa."
+    },
+    "schools": {
+      "title": "Mana Barumaaf",
+      "subtitle": "Barsiisa kee guutii, hin jijjiiri."
+    }
   },
   "tools": {
     "title": "Meessalee ati barbaadu hundi, iddoo tokko.",
@@ -24,5 +36,54 @@
   "pricing": {
     "title": "Gatii dhugaa. Balaaxaa adoolesaa.",
     "subtitle": "Balaaxaaf kaardii homaa. Premiyaamaf TeleBirr ykn M-Pesa hojjetuu — ofii hin cabne."
+  },
+  "coverage": {
+    "nav": {
+      "startFree": "Bilisaa jalqabi"
+    },
+    "eyebrow": "Haala guutuu dhugaa · guccisuu hin jiru",
+    "title1": "Sirreeffamaan ilaali",
+    "title2": "wanta",
+    "title3": "keessa jiru",
+    "lede": "Barnoota hunda. Kutaa hunda. Gosa meeshaa hunda. Kun haala dhugaa kuusaa keenyaati — ilkoo guutame kan qabnu jechuudha, ilkoo duwwaan meeshaa barbaachisu kan hin qabneedha. Lakkoofsii guccifame hin jiru.",
+    "stats": {
+      "total": "meeshaalee waliigalaa",
+      "subjects": "barnoota",
+      "cells": "ilkoota",
+      "filled": "kan guutame"
+    },
+    "filters": {
+      "label": "Filannoo",
+      "allStreams": "Sanyii hunda",
+      "allTypes": "Gosa hunda"
+    },
+    "totals": {
+      "byGrade": "Kutaan",
+      "byContentType": "Gosa meeshaan",
+      "byStream": "Sanyiin"
+    },
+    "premium": {
+      "title": "Meeshaalee tokko tokko premiimiim dha",
+      "body": "Moolaadni bilisaan guyyaa sochii 14 waan hunda malee siif kenna — anniishaan kee ni jiraata, yeroo baruun dhaabsuu dandeessa.",
+      "cta": "Moolaada bilisaa jalqabi",
+      "secondary": "Kuusaa ilaali"
+    }
+  },
+  "notFound": {
+    "eyebrow": "Dogoggora 404",
+    "title": "Fuula hin argamne",
+    "body": "Fuula barbaaddu kuusaa kana keessa hin jiru.",
+    "homeCta": "Gara Learnyx Academy ET 🇪🇹 deebi'i",
+    "footerNote": "Learnyx Academy ET 🇪🇹 — Kutaan qormaata tasaa ta'uu hin qabu."
+  },
+  "partner": {
+    "noPayoutsYet": "Kaffaalaa hin jiru. Baataansii kaffalaa kee {{min}} ETB yoo gahe, gara kaar Diablo keetti ergamaafi asitti mul'ata.",
+    "partnerBadge": "Hirmaataa Learnyx",
+    "pausedNotice": "Raafireeloo haaraa yeroo dhaaf badii jira. Garuu faayidaa kee fi seenaa kaffaalaa gadi fuula kana irratti guutummaatti mul'ata — kan badne hin jiru.",
+    "yourLink": "hidhaa kee",
+    "copied": "olfamee qabiye",
+    "copy": "Qabi",
+    "visits": "Daawwattoota",
+    "signups": "Galmuu"
   }
 }

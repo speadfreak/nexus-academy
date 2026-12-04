@@ -13,7 +13,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { AppBootstrapProvider } from "@/components/AppBootstrap";
 import { TourProvider } from "@/components/tour";
-import AppPreloader from "@/components/AppPreloader";
 import { RequireAuth } from "@/components/RequireAuth";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MusicProvider } from "@/components/music-player";
@@ -112,34 +111,35 @@ import {
   ForSchoolsPage,
 } from "./pages/marketing/Audiences";
 const AuthPage = lazy(() => import("./pages/Auth.tsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
-const Tutor = lazy(() => import("./pages/Tutor.tsx"));
-const Todos = lazy(() => import("./pages/Todos.tsx"));
-const Focus = lazy(() => import("./pages/Focus.tsx"));
-const Plans = lazy(() => import("./pages/Plans.tsx"));
-const Journey = lazy(() => import("./pages/Journey.tsx"));
-const CalendarPage = lazy(() => import("./pages/Calendar.tsx"));
-const Notes = lazy(() => import("./pages/Notes.tsx"));
-const Mistakes = lazy(() => import("./pages/Mistakes.tsx"));
-const MistakePractice = lazy(() => import("./pages/MistakePractice.tsx"));
-const Flashcards = lazy(() => import("./pages/Flashcards.tsx"));
-const Achievements = lazy(() => import("./pages/Achievements.tsx"));
-const Groups = lazy(() => import("./pages/Groups.tsx"));
-const Room = lazy(() => import("./pages/Room.tsx"));
+const DashboardHome = lazy(() => import("./features/dashboard/DashboardHome.tsx"));
+const LibraryBrowser = lazy(() => import("./features/library/LibraryBrowser.tsx"));
+const Tutor = lazy(() => import("./features/tutor/TutorRoom.tsx"));
+const Todos = lazy(() => import("./features/personal/TodosDesk.tsx"));
+const Focus = lazy(() => import("./features/personal/FocusStudio.tsx"));
+const Plans = lazy(() => import("./features/exams/StudyPlansDesk.tsx"));
+const Journey = lazy(() => import("./features/personal/JourneyAnalytics.tsx"));
+const CalendarPage = lazy(() => import("./features/personal/CalendarBoard.tsx"));
+const Notes = lazy(() => import("./features/notes/NotesWorkspace.tsx"));
+const Mistakes = lazy(() => import("./features/exams/MistakeLab.tsx"));
+const MistakePractice = lazy(() => import("./features/exams/MistakePracticeRunner.tsx"));
+const Flashcards = lazy(() => import("./features/exams/FlashcardsLab.tsx"));
+const Achievements = lazy(() => import("./features/personal/AchievementsWall.tsx"));
+const Groups = lazy(() => import("./features/community/SquadsHub.tsx"));
+const Room = lazy(() => import("./features/community/SquadRoom.tsx"));
 const Reader = lazy(() => import("./pages/Reader.tsx"));
-const DigitalExam = lazy(() => import("./pages/DigitalExam.tsx"));
-const StudyCards = lazy(() => import("./pages/StudyCards.tsx"));
-const SchoolAdmin = lazy(() => import("./pages/SchoolAdmin.tsx"));
+const StudyCards = lazy(() => import("./features/exams/StudyCardsDesk.tsx"));
+const SchoolAdmin = lazy(() => import("./features/admin/SchoolDirectorConsole.tsx"));
 const SchoolSetup = lazy(() => import("./pages/marketing/SchoolSetup.tsx"));
-const Settings = lazy(() => import("./pages/Settings.tsx"));
-const Notifications = lazy(() => import("./pages/Notifications.tsx"));
-const Upgrade = lazy(() => import("./pages/Upgrade.tsx"));
-const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Settings = lazy(() => import("./features/personal/SettingsDesk.tsx"));
+const Notifications = lazy(() => import("./features/personal/NotificationsInbox.tsx"));
+const Upgrade = lazy(() => import("./features/personal/UpgradeDesk.tsx"));
+const Admin = lazy(() => import("./features/admin/AdminConsole.tsx"));
 const AdminContentUpload = lazy(() => import("./pages/AdminContentUpload.tsx"));
-const MockExam = lazy(() => import("./pages/MockExam.tsx"));
+const MockExam = lazy(() => import("./features/exams/MockExamRoom.tsx"));
 const MatricExam = lazy(() => import("./pages/MatricExam.tsx"));
-const ExamPrep = lazy(() => import("./pages/ExamPrep.tsx"));
-const AptitudeHub = lazy(() => import("./pages/AptitudeHub.tsx"));
+const ExamPrep = lazy(() => import("./features/exams/ExamPrepHub.tsx"));
+const DigitalExamPlayer = lazy(() => import("./features/exams/DigitalExamPlayer.tsx"));
+const AptitudeHub = lazy(() => import("./features/exams/AptitudeHubMap.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 // ── Affiliate (promoter) program routes ──
 // AffiliateRedirect handles /:code (LAST route). PartnerStats handles
@@ -149,37 +149,12 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const AffiliateRedirect = lazy(() => import("./pages/AffiliateRedirect.tsx"));
 const PartnerStats = lazy(() => import("./pages/PartnerStats.tsx"));
 
-// Route-transition loading fallback — the little sibling of the Insane L
-// preloader. Same visual language: gold serif "L", orbit ring with a gold
-// tracker dot, quiet mono label. Fully theme-aware via design tokens
-// (warm parchment in light, obsidian in dark) — the old hardcoded-navy
-// "N" Nexus loader is gone. One brand, one loading experience.
-function RouteLoading() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading page"
-      className="flex min-h-screen items-center justify-center bg-background px-6"
-    >
-      <div className="text-center">
-        {/* Orbit ring + gold tracker dot, matching the boot preloader */}
-        <div className="relative mx-auto flex size-14 items-center justify-center">
-          <div
-            className="absolute inset-0 rounded-full border border-primary/25"
-            style={{ animation: "preloader-orbit-1 2.5s linear infinite" }}
-          />
-          <div className="absolute -top-[1px] left-1/2 -translate-x-1/2 size-1.5 rounded-full bg-primary" />
-          <div className="flex size-10 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 font-serif text-xl font-black text-primary">
-            L
-          </div>
-        </div>
-        <p className="mt-4 font-mono text-[9px] font-bold uppercase tracking-[0.35em] text-muted-foreground">
-          Loading
-        </p>
-      </div>
-    </div>
-  );
-}
+// Route-transition loading fallback: NONE. The MERIDIAN Ignition
+// preloader in index.html is the ONE loading screen, and it only covers
+// the initial document load (once per browser session). Route changes
+// and lazy-chunk fetches render nothing — no route-level loaders, no
+// spinners. Failed chunk loads are handled by LazyErrorBoundary below
+// and the index.html recovery system.
 
 /** Error boundary that catches lazy-load / chunk-fetch failures and offers a
  *  retry button instead of a dead page.  Logs to admin Terminal. */
@@ -566,62 +541,20 @@ function GlobalErrorCaptor() {
   return null;
 }
 
-/** Holds the preloader until the app is genuinely ready.
- *  First visit in a tab: cinematic preloader plays once.
- *  Every refresh after that: preloader skipped, content renders instantly. */
-function PreloaderGate({ children }: { children: React.ReactNode }) {
-  const booted = useRef(false);
-  const [ready, setReady] = React.useState(() => {
-    try {
-      const already = sessionStorage.getItem("nexus-booted") === "true";
-      if (already) {
-        const boot = document.getElementById("nexus-boot-screen");
-        if (boot) boot.remove();
-      }
-      return already;
-    } catch { return false; }
-  });
-
-  React.useEffect(() => {
-    if (booted.current) return;
-    booted.current = true;
+/** BootSignal — the app's readiness handshake with the MERIDIAN Ignition
+ *  preloader in index.html. Fires ONCE when the React shell has committed
+ *  its first render, so the preloader can begin its curtain exit exactly
+ *  then (min hold 700ms, hard stop ~1.1s — the preloader never delays the
+ *  app). Also feeds the index.html recovery script's 10s mount guard.
+ *  Every other loading experience (route changes, lazy chunks) renders
+ *  nothing — this is the ONE preloader, and it lives in index.html. */
+function BootSignal() {
+  useEffect(() => {
     (window as unknown as Record<string, boolean>).__NEXUS_MOUNTED = true;
-    const boot = document.getElementById('nexus-boot-screen');
-    if (boot) {
-      boot.classList.add('nexus-hidden');
-      const onEnd = () => boot.remove();
-      boot.addEventListener('transitionend', onEnd, { once: true });
-      setTimeout(onEnd, 500);
-    }
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setReady(true);
-          try { sessionStorage.setItem("nexus-booted", "true"); } catch {}
-        });
-      });
-    };
-    if (document.readyState === "complete") {
-      finish();
-    } else {
-      window.addEventListener("load", finish, { once: true });
-    }
-    const safety = window.setTimeout(finish, 1500);
-    return () => {
-      window.removeEventListener("load", finish);
-      window.clearTimeout(safety);
-    };
+    (window as unknown as Record<string, boolean>).__LX_APP_READY = true;
+    window.dispatchEvent(new Event("lx:app-ready"));
   }, []);
-
-  return (
-    <>
-      <AppPreloader ready={ready} />
-      {children}
-    </>
-  );
+  return null;
 }
 
 /** Auto-closes the OAuth popup once auth settles. Must live inside
@@ -718,6 +651,7 @@ if (rootEl) {
         </Suspense>
         <ConvexAuthProvider client={convex}>
           <OAuthPopupCloser />
+          <BootSignal />
           {/* AppBootstrap — the ONE home of the app-shell queries (profile,
               admin check, feature flags, tour). Every consumer below reads
               them via useAppBootstrap() instead of subscribing separately.
@@ -725,14 +659,15 @@ if (rootEl) {
           <AppBootstrapProvider>
           <ThemeProvider>
             <MusicProvider>
-              <PreloaderGate>
-                <BrowserRouter>
+              <BrowserRouter>
                   <TourProvider>
                   <RouteSyncer />
                   <ScrollManager />
                   <ContentSafetyNet />
                   <GlobalErrorCaptor />
-                  <Suspense fallback={<RouteLoading />}>
+                  {/* ONE preloader rule: route changes and lazy chunk
+                      fetches render nothing — no fallback UI. */}
+                  <Suspense fallback={null}>
                     <LazyErrorBoundary>
                       <PageTransition>
                         <Routes>
@@ -786,15 +721,15 @@ if (rootEl) {
                               </SchoolFeatureGate>
                             }
                           />
-                          {/* /library — alias for the dashboard (the library
-                              page is the dashboard's main view). Public
-                              visitors get redirected to auth if they try
-                              to open a resource. */}
+                          {/* /library — the Library browser (Round 2 split:
+                              /dashboard is the study home, /library is the
+                              browsing shelf). Public visitors get redirected
+                              to auth if they try to open a resource. */}
                           <Route
                             path="/library"
                             element={
                               <RequireAuth>
-                                <Dashboard />
+                                <LibraryBrowser />
                               </RequireAuth>
                             }
                           />
@@ -802,7 +737,7 @@ if (rootEl) {
                             path="/dashboard"
                             element={
                               <RequireAuth>
-                                <Dashboard />
+                                <DashboardHome />
                               </RequireAuth>
                             }
                           />
@@ -951,7 +886,7 @@ if (rootEl) {
                             path="/exam-prep/digital/:contentId"
                             element={
                               <RequireAuth>
-                                <DigitalExam />
+                                <DigitalExamPlayer />
                               </RequireAuth>
                             }
                           />
@@ -1046,7 +981,6 @@ if (rootEl) {
                   </Suspense>
                   </TourProvider>
                 </BrowserRouter>
-              </PreloaderGate>
               <Toaster />
               <UpdatePrompt />
             </MusicProvider>

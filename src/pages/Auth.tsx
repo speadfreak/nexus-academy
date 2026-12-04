@@ -76,15 +76,18 @@ const STREAM_OPTIONS = [
 function CinematicBackground() {
   return (
     <div className="auth-bg pointer-events-none fixed inset-0 overflow-hidden">
-      {/* Deep base gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0B0A08] via-[#0B0A08] to-[#16131A]" />
-      
+      {/* Deep base gradient — HIGHLAND NIGHT (dark) / paper wash via .light .auth-bg */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#0D120E] via-[#0D120E] to-[#15201A]" />
+
       {/* Animated aurora nebula */}
       <div className="aurora-orb aurora-orb-1" />
       <div className="aurora-orb aurora-orb-2" />
       <div className="aurora-orb aurora-orb-3" />
       <div className="aurora-orb aurora-orb-4" />
       <div className="aurora-orb aurora-orb-5" />
+
+      {/* MERIDIAN signature — Meskel lattice, top-anchored */}
+      <div className="pattern-meskel absolute inset-0" />
 
       {/* Subtle grid overlay */}
       <div className="absolute inset-0 opacity-[0.03]"

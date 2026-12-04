@@ -40,6 +40,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Component, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Document, Page as PdfPage, pdfjs } from "react-pdf";
 // MANDATORY react-pdf styles — without TextLayer.css the selection text
 // layer renders as VISIBLE ghost text below the canvas and text selection
@@ -53,6 +54,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
+  ExternalLink,
   Layers,
   Lock,
   RotateCcw,
@@ -156,6 +158,7 @@ export const PdfStage = memo(function PdfStage({
   contentId,
   fileSizeBytes = null,
 }: PdfStageProps) {
+  const { t } = useTranslation(); // NEW strings only — existing chrome copy stays hardcoded this wave
   // ── FULL LOADING state (the entire document, one way or the other) ──
   // fullBuffer: the COMPLETE document as one ArrayBuffer. It is produced
   // fresh per load run (cache decode or segmented download) and handed to
@@ -164,6 +167,10 @@ export const PdfStage = memo(function PdfStage({
   const [fullBuffer, setFullBuffer] = useState<ArrayBuffer | null>(null);
   const [loadPhase, setLoadPhase] = useState<"idle" | "checking" | "downloading" | "opening" | "ready" | "error">("idle");
   const [loadPercent, setLoadPercent] = useState(0);
+  // Byte counters for the downloading UI (MB received / MB total). Pure
+  // render state mirrored from the engine's onProgress callback — the
+  // engine itself is untouched (see FullLoadProgress in fullLoader.ts).
+  const [loadBytes, setLoadBytes] = useState({ received: 0, total: 0 });
   const [loadFromCache, setLoadFromCache] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   // The complete file as an immutable Blob — mirrored up to Reader (exam
@@ -228,6 +235,7 @@ export const PdfStage = memo(function PdfStage({
       setLoadError(null);
       setLoadFromCache(false);
       setLoadPercent(0);
+      setLoadBytes({ received: 0, total: 0 });
       try {
         // 1. Device cache first — re-opening any textbook is INSTANT.
         setLoadPhase("checking");
@@ -258,6 +266,9 @@ export const PdfStage = memo(function PdfStage({
             lastProgressAtRef.current = Date.now();
             if (!p.probing && p.totalBytes > 0) {
               setLoadPercent(Math.min(99, p.percent));
+            }
+            if (!p.probing && (p.receivedBytes > 0 || p.totalBytes > 0)) {
+              setLoadBytes({ received: p.receivedBytes, total: p.totalBytes });
             }
           },
         });
@@ -343,6 +354,7 @@ export const PdfStage = memo(function PdfStage({
     fullBlobRef.current = null;
     setLoadPhase("idle");
     setLoadPercent(0);
+    setLoadBytes({ received: 0, total: 0 });
     setLoadFromCache(false);
     setLoadError(null);
     autoRetryRef.current = 0;
@@ -483,9 +495,9 @@ export const PdfStage = memo(function PdfStage({
   // ════════════════════════════════════════════════════════════════════
   return (
     <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden" id="pdf-scroll-area">
-      {/* Ambient canvas dressing */}
+      {/* Ambient canvas dressing — token-tinted, painted once */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(230,167,46,0.04),transparent_60%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_100%,rgba(129,116,154,0.03),transparent_50%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_100%,rgba(143,174,139,0.045),transparent_50%)]" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.03]"
         style={{ backgroundImage: "radial-gradient(circle, white 0.5px, transparent 0.5px)", backgroundSize: "24px 24px" }}
@@ -537,15 +549,19 @@ export const PdfStage = memo(function PdfStage({
                   phase={loadPhase === "checking" || loadPhase === "idle" ? "checking" : loadPhase === "downloading" ? "downloading" : "opening"}
                   percent={loadPercent}
                   fromCache={loadFromCache}
+                  receivedBytes={loadBytes.received}
+                  totalBytes={loadBytes.total}
                 />
               )}
 
-              {/* Error state — cinematic + real error */}
+              {/* Error state — cinematic + real error. Always offers a
+                  calm way out: the primary action AND an "Open file"
+                  fallback that opens the raw file in a new tab. */}
               {pdfError && (
-                <div className="mx-auto mt-20 flex flex-col items-center gap-6">
+                <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-center gap-6 px-4">
                   <div className="relative">
                     <div className="absolute -inset-8 rounded-full bg-rose-500/10 blur-2xl" />
-                    <div className="relative flex size-20 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-400/[0.03] backdrop-blur-xl">
+                    <div className="relative flex size-20 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-400/[0.04] backdrop-blur-xl">
                       {pdfError === "premium_required" ? (
                         <Crown className="size-8 text-amber-400/80" />
                       ) : (
@@ -553,10 +569,10 @@ export const PdfStage = memo(function PdfStage({
                       )}
                     </div>
                   </div>
-                  <div className="max-w-md text-center">
+                  <div className="text-center">
                     <h2
                       className={cn(
-                        "type-h2 bg-clip-text text-transparent",
+                        "font-display type-h2 bg-clip-text text-transparent",
                         pdfError === "premium_required" ? "from-amber-300 to-amber-400/70" : "from-rose-300 to-rose-400/70",
                       )}
                     >
@@ -579,10 +595,17 @@ export const PdfStage = memo(function PdfStage({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="rounded-xl border-foreground/10 bg-foreground/5 hover:bg-foreground/10"
+                        className="rounded-xl border-border bg-card hover:bg-muted"
                         onClick={() => window.location.reload()}
                       >
                         <RotateCcw className="size-3.5" /> Refresh
+                      </Button>
+                    )}
+                    {pdfError !== "premium_required" && pdfUrl && (
+                      <Button asChild variant="outline" size="sm" className="rounded-xl border-border bg-transparent hover:bg-muted">
+                        <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="size-3.5" /> {t("reader:openFile", { defaultValue: "Open file" })}
+                        </a>
                       </Button>
                     )}
                   </div>
@@ -591,38 +614,68 @@ export const PdfStage = memo(function PdfStage({
 
               {/* Load error — calm retry card. A failed or stalled load
                   NEVER bounces anywhere else: the retry re-runs the full
-                  loading engine with a provably fresh buffer. */}
+                  loading engine with a provably fresh buffer. A secondary
+                  "Open file" action offers the raw file as a last resort. */}
               {loadError && !pdfError && (
-                <div className="mx-auto mt-20 flex flex-col items-center gap-6">
+                <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-center gap-6 px-4">
                   <div className="relative">
                     <div className="absolute -inset-8 rounded-full bg-amber-500/10 blur-2xl" />
-                    <div className="relative flex size-20 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/[0.03] backdrop-blur-xl">
-                      <Lock className="size-8 text-amber-400/80" />
+                    <div className="relative flex size-20 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] backdrop-blur-xl">
+                      <BookOpen className="size-8 text-amber-400/80" />
                     </div>
                   </div>
-                  <div className="max-w-md text-center">
-                    <h2 className="type-h2 bg-gradient-to-r from-amber-200 to-amber-400/70 bg-clip-text text-transparent">
+                  <div className="text-center">
+                    <h2 className="font-display type-h2 bg-gradient-to-r from-amber-200 to-amber-400/70 bg-clip-text text-transparent">
                       Having trouble opening this document
                     </h2>
                     <p className="type-body mt-2 leading-relaxed text-muted-foreground/70">{loadError}</p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl border-foreground/10 bg-foreground/5 hover:bg-foreground/10"
-                    onClick={() => {
-                      // Force a clean re-run of the full loading engine
-                      // with a provably FRESH buffer + an engine remount.
-                      loadRunRef.current += 1;
-                      setFullBuffer(null);
-                      setLoadError(null);
-                      setLoadPhase("checking");
-                      setEngineNonce((n) => n + 1);
-                    }}
-                  >
-                    <RotateCcw className="size-3.5" /> Try again
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-xl border-border bg-card hover:bg-muted"
+                      onClick={() => {
+                        // Force a clean re-run of the full loading engine
+                        // with a provably FRESH buffer + an engine remount.
+                        loadRunRef.current += 1;
+                        setFullBuffer(null);
+                        setLoadError(null);
+                        setLoadPhase("checking");
+                        setEngineNonce((n) => n + 1);
+                      }}
+                    >
+                      <RotateCcw className="size-3.5" /> Try again
+                    </Button>
+                    {pdfUrl && (
+                      <Button asChild variant="outline" size="sm" className="rounded-xl border-border bg-transparent hover:bg-muted">
+                        <a
+                          href={pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t("reader:openFileHint", { defaultValue: "Open the raw file in a new tab" })}
+                        >
+                          <ExternalLink className="size-3.5" /> {t("reader:openFile", { defaultValue: "Open file" })}
+                        </a>
+                      </Button>
+                    )}
+                  </div>
                 </div>
+              )}
+
+              {/* NEVER-BLANK GUARD — if no engine file, no splash and no
+                  error card can render (a one-frame gap between phases,
+                  e.g. idle before the URL resolves), show the calm
+                  checking splash instead of an empty stage. The loader's
+                  own 350ms gate keeps this from flashing. */}
+              {!showProgressSplash && !pdfError && !loadError && !file && (
+                <FullLoadLoader
+                  phase="checking"
+                  percent={0}
+                  fromCache={false}
+                  receivedBytes={0}
+                  totalBytes={0}
+                />
               )}
 
               {/* Document + page — the engine boundary wraps ONLY this
@@ -745,7 +798,7 @@ export const PdfStage = memo(function PdfStage({
           {/* ═══ FLOATING READER CONTROLS — above the iOS safe area ═══ */}
           {docProxy && !pdfError && (
             <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.9rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
-              <div className="pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-foreground/10 bg-background/85 dark:bg-black/75 px-1.5 py-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
+              <div className="pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-border bg-card/90 px-1.5 py-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
                 <button
                   type="button"
                   onClick={() => onScaleChange(Math.max(0.25, Math.round((scale - 0.15) * 100) / 100))}
@@ -771,7 +824,7 @@ export const PdfStage = memo(function PdfStage({
                   <ZoomIn className="size-3.5" />
                 </button>
 
-                <div className="mx-0.5 h-5 w-px bg-foreground/10" />
+                <div className="mx-0.5 h-5 w-px bg-border" />
 
                 <button
                   type="button"
@@ -798,14 +851,14 @@ export const PdfStage = memo(function PdfStage({
                   <ChevronRight className="size-4" />
                 </button>
 
-                <div className="mx-0.5 h-5 w-px bg-foreground/10" />
+                <div className="mx-0.5 h-5 w-px bg-border" />
 
                 <button
                   type="button"
                   onClick={() => { setSearchOpen((v) => !v); setThumbsOpen(false); }}
                   className={cn(
-                    "flex size-9 cursor-pointer items-center justify-center rounded-lg transition-all hover:bg-foreground/10 hover:text-foreground active:scale-90 sm:size-8",
-                    searchOpen ? "text-primary" : "text-muted-foreground",
+                    "flex size-9 cursor-pointer items-center justify-center rounded-lg transition-all hover:bg-foreground/10 active:scale-90 sm:size-8",
+                    searchOpen ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                   aria-label="Search in document"
                   title="Search in document (s)"
@@ -816,8 +869,8 @@ export const PdfStage = memo(function PdfStage({
                   type="button"
                   onClick={() => { setThumbsOpen((v) => !v); setSearchOpen(false); }}
                   className={cn(
-                    "flex size-9 cursor-pointer items-center justify-center rounded-lg transition-all hover:bg-foreground/10 hover:text-foreground active:scale-90 sm:size-8",
-                    thumbsOpen ? "text-primary" : "text-muted-foreground",
+                    "flex size-9 cursor-pointer items-center justify-center rounded-lg transition-all hover:bg-foreground/10 active:scale-90 sm:size-8",
+                    thumbsOpen ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                   aria-label="Page thumbnails"
                   title="Page thumbnails (t)"
@@ -903,25 +956,37 @@ function PageInput({
 // FullLoadLoader — the full-loading experience.
 // The ENTIRE document is arriving (or being decoded from the device
 // cache), so the UI says exactly that with ONE honest percentage on a
-// slim bar. No byte counters ("169.9 MB of 171.8 MB" created dread), no
-// per-part messages, no elapsed-seconds guilt — calm, premium, truthful
-// progress. Theme-aware via foreground/background tokens (light + dark).
+// slim bar. PRODUCT DECISION (revised): while downloading, the mono line
+// under the bar also shows downloaded MB of total MB — informative, not
+// anxiety-inducing ("12.4 MB of 171.8 MB"), reinforcing that this is a
+// ONE-TIME load: after it, the book opens instantly, even offline. No
+// per-part messages, no elapsed-seconds guilt. Theme-aware via
+// foreground/background tokens (light + dark).
 // ═══════════════════════════════════════════════════════════════════════
+
+function formatMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function FullLoadLoader({
   phase,
   percent,
   fromCache,
+  receivedBytes,
+  totalBytes,
 }: {
   phase: "checking" | "downloading" | "opening";
   percent: number;
   fromCache: boolean;
+  receivedBytes: number;
+  totalBytes: number;
 }) {
+  const { t } = useTranslation();
   const [mountedAt] = useState(() => Date.now());
   const [, forceTick] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => forceTick((n) => n + 1), 250);
-    return () => clearInterval(t);
+    const t2 = setInterval(() => forceTick((n) => n + 1), 250);
+    return () => clearInterval(t2);
   }, []);
   // Never flash a loader for an instant cache hit — only appear if the
   // phase has actually lasted a beat.
@@ -936,13 +1001,19 @@ function FullLoadLoader({
         : "Opening every page";
   const subline =
     phase === "downloading"
-      ? "The full document is on its way — nothing more to load after this"
+      ? t("reader:downloadSubline", {
+          defaultValue: "The full document is on its way — nothing more to load after this",
+        })
       : phase === "checking"
         ? "One moment…"
         : fromCache
           ? "Loaded from your device — all pages instant"
           : "Assembling the complete document";
   const indeterminate = phase !== "downloading";
+  // Byte counters (FullLoadProgress.receivedBytes / totalBytes): shown
+  // only while actually downloading and only once the total is known.
+  const showMb = phase === "downloading" && totalBytes > 0;
+  const showMbReceivedOnly = phase === "downloading" && totalBytes <= 0 && receivedBytes > 0;
 
   return (
     <div className="flex h-full min-h-[60vh] w-full flex-col items-center justify-center gap-7 px-6">
@@ -959,13 +1030,13 @@ function FullLoadLoader({
             className="absolute -inset-3 animate-spin rounded-full border border-primary/15 border-t-primary/50"
             style={{ animationDuration: "2.8s" }}
           />
-          <div className="relative flex size-16 items-center justify-center rounded-2xl border border-foreground/10 bg-foreground/[0.03] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+          <div className="relative flex size-16 items-center justify-center rounded-2xl border border-border bg-card/80 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] backdrop-blur-xl">
             <BookOpen className="size-6 text-primary" />
           </div>
         </div>
 
         {/* Percent + bar */}
-        <div className="flex w-[min(78vw,20rem)] flex-col items-center gap-3">
+        <div className="flex w-[min(82vw,22rem)] flex-col items-center gap-3">
           {!indeterminate ? (
             <p className="type-h1 tabular-nums leading-none text-foreground">
               {Math.max(1, Math.min(99, percent))}
@@ -974,7 +1045,7 @@ function FullLoadLoader({
           ) : (
             <p className="type-mono text-sm uppercase tracking-[0.25em] text-muted-foreground/80">{headline}</p>
           )}
-          <div className="relative h-1 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+          <div className="relative h-1 w-full overflow-hidden rounded-full bg-muted">
             {indeterminate ? (
               <div className="absolute inset-y-0 left-0 w-1/3 animate-[shimmer-slide_1.4s_ease-in-out_infinite] rounded-full bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
             ) : (
@@ -985,6 +1056,19 @@ function FullLoadLoader({
               />
             )}
           </div>
+          {showMb ? (
+            <p className="type-mono min-h-4 text-center text-[10px] tabular-nums text-muted-foreground/60">
+              {t("reader:mbOf", {
+                received: formatMb(receivedBytes),
+                total: formatMb(totalBytes),
+                defaultValue: "{{received}} of {{total}}",
+              })}
+            </p>
+          ) : showMbReceivedOnly ? (
+            <p className="type-mono min-h-4 text-center text-[10px] tabular-nums text-muted-foreground/60">
+              {t("reader:mbReceived", { received: formatMb(receivedBytes), defaultValue: "{{received}} received" })}
+            </p>
+          ) : null}
           <p className="type-mono min-h-4 text-center text-[10px] text-muted-foreground/45">
             {headline} · {subline}
           </p>
@@ -1090,10 +1174,10 @@ function ThumbnailsRail({
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: "-100%", opacity: 0 }}
       transition={{ type: "spring", stiffness: 380, damping: 38 }}
-      className="absolute bottom-20 left-3 top-3 z-30 flex w-[104px] flex-col rounded-2xl border border-foreground/10 bg-background/85 dark:bg-black/70 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+      className="absolute bottom-20 left-3 top-3 z-30 flex w-[104px] flex-col rounded-2xl border border-border bg-card/90 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.35)] backdrop-blur-2xl"
       aria-label="Page thumbnails"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-foreground/[0.06] px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-3 py-2">
         <p className="type-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground/50">Pages</p>
         <button
           type="button"
@@ -1144,7 +1228,7 @@ function ThumbnailsRail({
               <span
                 className={cn(
                   "type-mono absolute inset-x-0 bottom-0 py-0.5 text-center text-[8px] tabular-nums backdrop-blur-sm",
-                  isActive ? "bg-primary/25 text-primary" : "bg-background/80 dark:bg-black/40 text-muted-foreground/60",
+                  isActive ? "bg-primary/25 text-primary" : "bg-card/80 text-muted-foreground/60",
                 )}
               >
                 {page}
@@ -1276,10 +1360,10 @@ function SearchOverlay({
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: "-100%", opacity: 0 }}
       transition={{ type: "spring", stiffness: 380, damping: 38 }}
-      className="absolute bottom-20 left-3 top-3 z-30 flex w-[300px] max-w-[80vw] flex-col rounded-2xl border border-foreground/10 bg-background/85 dark:bg-black/70 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:w-[320px]"
+      className="absolute bottom-20 left-3 top-3 z-30 flex w-[300px] max-w-[80vw] flex-col rounded-2xl border border-border bg-card/90 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.35)] backdrop-blur-2xl sm:w-[320px]"
       aria-label="Search in document"
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-foreground/[0.06] px-3 py-2.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2.5">
         <Search className="size-3.5 shrink-0 text-primary/80" />
         <Input
           autoFocus
@@ -1333,7 +1417,7 @@ function SearchOverlay({
               key={`${hit.page}-${i}`}
               type="button"
               onClick={() => onJump(hit.page)}
-              className="group block w-full cursor-pointer rounded-xl border border-foreground/[0.05] bg-foreground/[0.015] px-3 py-2 text-left transition-all hover:border-primary/25 hover:bg-foreground/[0.04]"
+              className="group block w-full cursor-pointer rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-left transition-all hover:border-primary/30 hover:bg-muted/60"
             >
               <span className="type-mono mb-1 inline-block rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-primary">
                 Page {hit.page}

@@ -137,7 +137,7 @@ export default function SchoolSetup() {
   // ── Success state ─────────────────────────────────────────────────
   if (submitted) {
     return (
-      <MarketingLayout eyebrow="School Setup" eyebrowColor="violet" title="School Setup">
+      <MarketingLayout eyebrow="School Setup" eyebrowIcon={Building2} eyebrowColor="violet" title="School Setup">
         <div className="mx-auto max-w-lg px-4 py-20 text-center">
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
@@ -160,7 +160,7 @@ export default function SchoolSetup() {
             <Button asChild size="lg" className="rounded-xl">
               <Link to="/for-schools">Back to Schools</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-xl bg-white/5">
+            <Button asChild size="lg" variant="outline" className="rounded-xl bg-muted/50">
               <Link to="/">Back to home</Link>
             </Button>
           </div>
@@ -170,7 +170,7 @@ export default function SchoolSetup() {
   }
 
   return (
-    <MarketingLayout eyebrow="School Setup" eyebrowColor="violet" title="School Setup">
+    <MarketingLayout eyebrow="School Setup" eyebrowIcon={Building2} eyebrowColor="violet" title="School Setup">
       <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
         {/* Progress bar */}
         <div className="mb-8 flex items-center gap-2">
@@ -179,7 +179,7 @@ export default function SchoolSetup() {
               key={s}
               className={cn(
                 "h-1.5 flex-1 rounded-full transition-all duration-300",
-                s <= step ? "bg-violet-400" : "bg-white/10",
+                s <= step ? "bg-violet-400" : "bg-muted",
               )}
             />
           ))}
@@ -215,7 +215,7 @@ export default function SchoolSetup() {
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
                     placeholder="e.g. Addis Ababa Science High School"
-                    className="h-11 rounded-xl bg-white/5"
+                    className="h-11 rounded-xl bg-muted/50"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -226,7 +226,7 @@ export default function SchoolSetup() {
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder="e.g. Addis Ababa"
-                    className="h-11 rounded-xl bg-white/5"
+                    className="h-11 rounded-xl bg-muted/50"
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -239,7 +239,7 @@ export default function SchoolSetup() {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="director@school.edu"
-                      className="h-11 rounded-xl bg-white/5"
+                      className="h-11 rounded-xl bg-muted/50"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -250,7 +250,7 @@ export default function SchoolSetup() {
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
                       placeholder="+251 9..."
-                      className="h-11 rounded-xl bg-white/5"
+                      className="h-11 rounded-xl bg-muted/50"
                     />
                   </div>
                 </div>
@@ -281,7 +281,7 @@ export default function SchoolSetup() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">How many classes?</label>
                   <Select value={classCount} onValueChange={setClassCount}>
-                    <SelectTrigger className="h-11 rounded-xl bg-white/5">
+                    <SelectTrigger className="h-11 rounded-xl bg-muted/50">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -305,7 +305,7 @@ export default function SchoolSetup() {
                             "interactive-press cursor-pointer rounded-xl border px-4 py-2 text-sm font-semibold transition",
                             active
                               ? "border-violet-400/40 bg-violet-400/15 text-violet-300"
-                              : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                              : "border-border bg-transparent text-muted-foreground hover:text-foreground",
                           )}
                         >
                           {active && <Check className="mr-1 inline size-3" />}
@@ -333,7 +333,7 @@ export default function SchoolSetup() {
                             "interactive-press cursor-pointer rounded-xl border px-4 py-2 text-sm font-semibold transition",
                             active
                               ? "border-violet-400/40 bg-violet-400/15 text-violet-300"
-                              : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                              : "border-border bg-transparent text-muted-foreground hover:text-foreground",
                           )}
                         >
                           {active && <Check className="mr-1 inline size-3" />}
@@ -376,13 +376,13 @@ export default function SchoolSetup() {
                       max={1000}
                       value={studentCount}
                       onChange={(e) => setStudentCount(e.target.value)}
-                      className="h-11 rounded-xl bg-white/5"
+                      className="h-11 rounded-xl bg-muted/50"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-muted-foreground">Duration (months)</label>
                     <Select value={durationMonths} onValueChange={setDurationMonths}>
-                      <SelectTrigger className="h-11 rounded-xl bg-white/5">
+                      <SelectTrigger className="h-11 rounded-xl bg-muted/50">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -406,7 +406,7 @@ export default function SchoolSetup() {
                     <span className="text-xs font-semibold text-muted-foreground">Per-seat / month</span>
                     <span className="font-mono text-sm text-foreground">{tierRate} ETB</span>
                   </div>
-                  <div className="mt-3 border-t border-white/10 pt-3">
+                  <div className="mt-3 border-t border-border pt-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-foreground">Estimated total</span>
                       <span className="font-mono text-2xl font-extrabold text-violet-200">
@@ -426,7 +426,7 @@ export default function SchoolSetup() {
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Anything else we should know about your school's needs?"
                     rows={3}
-                    className="rounded-xl bg-white/5"
+                    className="rounded-xl bg-muted/50"
                   />
                 </div>
               </div>
@@ -456,11 +456,11 @@ export default function SchoolSetup() {
                 <ReviewRow label="School" value={schoolName} />
                 <ReviewRow label="Location" value={location || "Not specified"} />
                 <ReviewRow label="Contact" value={`${contactEmail}${contactPhone ? ` / ${contactPhone}` : ""}`} />
-                <div className="h-px bg-white/10" />
+                <div className="h-px bg-muted" />
                 <ReviewRow label="Classes" value={classCount} />
                 <ReviewRow label="Grades" value={grades.join(", ") || "Not specified"} />
                 <ReviewRow label="Streams" value={streams.join(", ") || "Not specified"} />
-                <div className="h-px bg-white/10" />
+                <div className="h-px bg-muted" />
                 <ReviewRow label="Students" value={`${seats} seats`} />
                 <ReviewRow label="Duration" value={`${months} month${months === 1 ? "" : "s"}`} />
                 <ReviewRow label="Tier" value={`Tier ${tierUsed} (${tierLabel}) — ${tierRate} ETB/seat/mo`} />
@@ -474,7 +474,7 @@ export default function SchoolSetup() {
                 </div>
                 {notes.trim() && (
                   <>
-                    <div className="h-px bg-white/10" />
+                    <div className="h-px bg-muted" />
                     <ReviewRow label="Notes" value={notes} />
                   </>
                 )}

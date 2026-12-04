@@ -597,7 +597,7 @@ function AnswerKeySheet({
             </Button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto bg-[#0B0A08] p-4">
+        <div className="min-h-0 flex-1 overflow-auto bg-[#0D120E] p-4">
           {keyError ? (
             <p className="rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-xs text-amber-200">
               {keyError}

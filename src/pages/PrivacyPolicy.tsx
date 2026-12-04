@@ -1,14 +1,21 @@
 // Privacy Policy — public, no auth required.
 //
-// Cinematic, professional, honest. Matches the app's dark/gold visual
-// identity. Written for a platform serving Ethiopian students (including
-// minors) — privacy-first, no device fingerprinting, no IP tracking,
-// no invasive identification.
+// Cinematic, professional, honest. REBUILT in frontend-rebuild round 2:
+// the page now rides the shared MERIDIAN site chrome (MarketingLayout —
+// sticky nav, Meskel signature backdrop, full footer) with Fraunces
+// display type, a teal-guarded hero accent, and Reveal scroll reveals.
+//
+// ⚠️ LEGAL TEXT FROZEN: the SECTIONS body copy below (including the
+// children's-privacy clause with the 48-hour corrective-action promise,
+// the no-IP-tracking / no-fingerprinting commitments, and the
+// never-sell-data clause) is WORD-FOR-WORD identical to the previous
+// page. Only the surrounding chrome (layout, wrappers, class names)
+// changed.
 
-import { motion } from "framer-motion";
-import { ArrowLeft, Shield, Sparkles } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
 import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
+import { MarketingLayout } from "@/components/MarketingLayout";
+import { Reveal } from "@/components/ds";
 
 const SECTIONS = [
   {
@@ -76,58 +83,35 @@ const SECTIONS = [
 
 export default function PrivacyPolicy() {
   return (
-    <div className="relative min-h-screen">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-20 -right-20 size-96 rounded-full bg-teal-400/[0.04] blur-[120px]" />
-        <div className="absolute -bottom-20 -left-20 size-96 rounded-full bg-amber-400/[0.04] blur-[120px]" />
-      </div>
+    <MarketingLayout
+      eyebrow="Privacy Policy"
+      eyebrowIcon={Shield}
+      eyebrowColor="sky"
+      title={
+        <>
+          Your <span className="text-gradient">privacy</span> is not optional
+        </>
+      }
+      subtitle="Learnyx Academy ET serves students — many of them under 18. We built this platform with privacy as a first principle, not an afterthought. This page explains exactly what we collect, what we don't, and the controls you have."
+    >
+      {/* Back link (chrome) */}
+      <Link
+        to="/"
+        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Back to home
+      </Link>
 
-      <div className="relative mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
-        {/* Back link */}
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft className="size-4" /> Back to home
-        </Link>
-
-        {/* Hero */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/20 bg-teal-400/[0.06] px-3 py-1">
-            <Shield className="size-3.5 text-teal-300" />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300">
-              Privacy Policy
-            </span>
-          </div>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Your <span className="text-gradient">privacy</span> is not optional
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Learnyx Academy ET serves students — many of them under 18. We built
-            this platform with privacy as a first principle, not an afterthought.
-            This page explains exactly what we collect, what we don't, and the
-            controls you have.
-          </p>
-        </motion.div>
-
-        {/* Sections */}
-        <div className="mt-10 flex flex-col gap-6">
-          {SECTIONS.map((section, idx) => (
-            <motion.section
-              key={section.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-panel rounded-2xl p-5 sm:p-7"
-            >
+      {/* Sections */}
+      <div className="flex flex-col gap-6">
+        {SECTIONS.map((section, idx) => (
+          <Reveal key={section.title} delay={Math.min(idx * 40, 160)}>
+            <section className="glass-panel rounded-2xl p-5 sm:p-7">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-8 items-center justify-center rounded-xl bg-teal-400/10 text-teal-300">
-                  <span className="font-mono text-xs font-bold">{String(idx + 1).padStart(2, "0")}</span>
+                <div className="flex size-8 items-center justify-center rounded-xl bg-teal-400/10 font-mono text-xs font-bold text-teal-300">
+                  {String(idx + 1).padStart(2, "0")}
                 </div>
-                <h2 className="text-lg font-extrabold tracking-tight">{section.title}</h2>
+                <h2 className="hero-display text-xl tracking-tight">{section.title}</h2>
               </div>
               <div className="mt-4 flex flex-col gap-3">
                 {section.body.map((para, i) => (
@@ -136,27 +120,18 @@ export default function PrivacyPolicy() {
                   </p>
                 ))}
               </div>
-            </motion.section>
-          ))}
-        </div>
-
-        {/* Last updated */}
-        <div className="mt-10 flex items-center justify-center gap-2 text-xs text-muted-foreground/60">
-          <Sparkles className="size-3" />
-          Last updated: {new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-          {" · "}
-          Learnyx Academy ET 🇪🇹
-        </div>
-
-        {/* CTA */}
-        <div className="mt-8 flex justify-center">
-          <Button asChild variant="outline" className="rounded-xl bg-white/5">
-            <Link to="/">
-              <ArrowLeft className="size-4" /> Back to Learnyx Academy ET 🇪🇹
-            </Link>
-          </Button>
-        </div>
+            </section>
+          </Reveal>
+        ))}
       </div>
-    </div>
+
+      {/* Last updated */}
+      <p className="mt-10 text-center text-xs text-muted-foreground/60">
+        Last updated:{" "}
+        {new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+        {" · "}
+        Learnyx Academy ET 🇪🇹
+      </p>
+    </MarketingLayout>
   );
 }

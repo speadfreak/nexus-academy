@@ -5,7 +5,10 @@
     "about": "Waa'ee keenya",
     "signIn": "Seeni",
     "getStarted": "Banimaa",
-    "openApp": "App bani"
+    "openApp": "App bani",
+    "howItWorks": "Akkamitti akka hojjetu",
+    "openMenu": "Menu banaa",
+    "closeMenu": "Menu cufi"
   },
   "hero": {
     "eyebrow": "🇪🇹 Baratoota Itoophiyaaf kan hojjetame",
@@ -13,7 +16,10 @@
     "subtitle": "Barattoota saddeetta 9–12f qopheessya imtila guutu — AI barsiisaa, imtila qopheessya, kaardii if-tuqaa, qopheessya akeekuu fi kuusaa kallattii guutu, hunda iddoo tokkotti.",
     "cta": "Balaaxxa baradhu",
     "ctaSecondary": "Kuusaa daawadhaa",
-    "trustLine": "Barattoota Itoophiyaa hundaan fayyadamaa • Balaaxaa adoolesaa"
+    "trustLine": "Barattoota Itoophiyaa hundaan fayyadamaa • Balaaxaa adoolesaa",
+    "title1": "Gabaasa hunda.",
+    "title2": "Kutaa hunda.",
+    "title3": "Kuusaa qindaa'e tokko."
   },
   "companion": {
     "eyebrow": "Hiriyaa qopheessya kee",

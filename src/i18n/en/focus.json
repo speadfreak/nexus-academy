@@ -16,5 +16,136 @@
   "streakSaved": "Your streak is safe for today.",
   "todayStats": "Today",
   "totalTime": "Total focus time",
-  "noSessions": "No sessions yet — start your first one above."
+  "noSessions": "No sessions yet — start your first one above.",
+  "restoreToast": {
+    "title": "Welcome back — your session is still live.",
+    "body": "{{minutes}} min remaining, timed on Learnyx servers."
+  },
+  "notify": {
+    "complete": {
+      "title": "Focus session complete!",
+      "body": "{{minutes}} min of {{subject}} logged{{xp}}",
+      "studying": "studying"
+    },
+    "breakOver": {
+      "title": "Break over",
+      "body": "Ready for the next block when you are."
+    }
+  },
+  "toast": {
+    "xp": "+{{xp}} XP earned.",
+    "levelUp": "Level up — you're now level {{level}}.",
+    "achievement": "Achievement unlocked: {{name}}",
+    "alreadyDone": "This session was already completed on the server.",
+    "partial": "Session ended early — {{minutes}} min kept. Streaks and hours count; completion XP waits for a full run.",
+    "underMinute": "Session ended — under a minute, nothing logged.",
+    "breakDone": "Break complete — ready for the next block?",
+    "replaced": "Your previous session was ended — {{minutes}} min kept honestly (no completion XP).",
+    "reflection": "Noted — this shapes your focus insights.",
+    "taskDone": "Task marked done — nice."
+  },
+  "error": {
+    "finish": "Could not complete the session.",
+    "noSubject": "Choose a subject before starting.",
+    "start": "Could not start the session.",
+    "pause": "Pause failed — still running.",
+    "resume": "Resume failed.",
+    "task": "Could not update the task."
+  },
+  "status": {
+    "running": "{{mode}} in progress",
+    "paused": "paused — timer frozen on the server",
+    "break": "break — recharge",
+    "complete": "session complete",
+    "idle": "ready when you are"
+  },
+  "lede": "Deep work builds streaks, earns XP, and locks in knowledge.",
+  "stat": {
+    "streak": "Streak",
+    "days": "day(s)",
+    "longest": "longest {{days}}",
+    "today": "Today",
+    "sessions": "{{count}} session(s)",
+    "goal": "Daily goal",
+    "goalEdit": "edit goal",
+    "goalInputAria": "Daily goal in minutes",
+    "goalHint": "5–480 minutes per day",
+    "goalSave": "Save",
+    "goalCancel": "Cancel"
+  },
+  "badge": {
+    "serverTimed": "server-timed",
+    "loggingTo": "logging to: {{subject}}{{mission}}"
+  },
+  "ring": {
+    "complete": "complete",
+    "level": "Level {{level}}",
+    "finalMinute": "final minute",
+    "inProgress": "in progress",
+    "paused": "paused",
+    "breathe": "breathe",
+    "ready": "ready"
+  },
+  "btn": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "endEarly": "End early",
+    "skipBreak": "Skip break · start next",
+    "start": "Start session",
+    "reset": "Reset",
+    "markTaskDone": "Mark linked task done",
+    "mission": "Mission"
+  },
+  "reflection": {
+    "saved": "Reflection saved ✓",
+    "prompt": "How did it go?",
+    "deep": "Went deep",
+    "solid": "Solid",
+    "distracted": "Got distracted"
+  },
+  "custom": {
+    "minutesAria": "Custom session minutes",
+    "minFocus": "min focus",
+    "breakAria": "Custom break minutes",
+    "minBreak": "min break"
+  },
+  "select": {
+    "subject": "Subject for this session..."
+  },
+  "sound": {
+    "pauseAria": "Pause ambient sound",
+    "playAria": "Play ambient sound",
+    "title": "Atmosphere",
+    "hint": "Play to focus",
+    "nextAria": "Next track"
+  },
+  "scenes": {
+    "title": "Auto scenes",
+    "on": "Each mode starts its own atmosphere{{scene}}",
+    "off": "Off — you choose the sound",
+    "switchAria": "Automatically apply an audio scene when a session starts"
+  },
+  "kbd": {
+    "space": "start / pause",
+    "esc": "end early (keeps minutes)"
+  },
+  "thisWeek": "// this week",
+  "recentSessions": "// recent sessions",
+  "minTotal": "min total",
+  "noSessionsTitle": "No sessions yet",
+  "noSessionsBody": "Complete a focus session and your history appears here.",
+  "bySubject": "// by subject",
+  "sessionCount": "{{count}} session(s)",
+  "recapTitle": "// study recap",
+  "recapDismiss": "Dismiss recap",
+  "quizPrompt": {
+    "title": "Nice work",
+    "body": "You just logged {{minutes}} min of {{subject}}. Want a quick check to lock it in?",
+    "bodyPlain": "Great session! Want a quick quiz?",
+    "notNow": "Not now",
+    "start": "Start quiz"
+  },
+  "quiz": {
+    "title": "Quick check"
+  }
 }

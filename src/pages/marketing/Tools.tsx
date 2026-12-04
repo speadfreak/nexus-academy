@@ -2,8 +2,10 @@
 //
 // Each tool links to its real feature page inside the app — good for
 // internal navigation and honest self-description.
+//
+// MERIDIAN upgrade (frontend-rebuild round 2): icon tiles, transform-only
+// hover, gold premium chips, Reveal stagger. Tool copy + hrefs unchanged.
 
-import { motion } from "framer-motion";
 import {
   BookOpen,
   Brain,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { MarketingLayout } from "@/components/MarketingLayout";
+import { Reveal } from "@/components/ds";
 
 interface Tool {
   icon: LucideIcon;
@@ -118,22 +121,18 @@ export default function ToolsPage() {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {TOOLS.map((tool, idx) => (
-          <motion.div
-            key={tool.title}
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.35, delay: idx * 0.04 }}
-          >
+          <Reveal key={tool.title} delay={Math.min(idx * 40, 200)}>
             <Link
               to={tool.href}
-              className="group flex h-full flex-col gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-primary/30 hover:bg-white/[0.04]"
+              className="group flex h-full flex-col gap-2.5 rounded-2xl border border-border/70 bg-transparent p-4 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-amber-400/40 sm:p-5"
             >
-              <div className="flex items-center gap-2">
-                <tool.icon className="size-5 text-primary" />
-                <p className="text-sm font-bold">{tool.title}</p>
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-amber-300 transition-colors group-hover:bg-amber-400/15">
+                  <tool.icon className="size-4.5" aria-hidden />
+                </div>
+                <p className="min-w-0 text-sm font-bold">{tool.title}</p>
                 {tool.premium && (
-                  <span className="ml-auto rounded-full bg-amber-400/10 px-1.5 py-0 text-[10px] font-bold text-amber-300">
+                  <span className="ml-auto shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider text-amber-300">
                     PREMIUM
                   </span>
                 )}
@@ -142,7 +141,7 @@ export default function ToolsPage() {
                 {tool.description}
               </p>
             </Link>
-          </motion.div>
+          </Reveal>
         ))}
       </div>
     </MarketingLayout>

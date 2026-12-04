@@ -337,7 +337,7 @@ export function ReaderExamMode(props: ExamModeProps) {
   const isLowTime = remainingSeconds <= 60 && phase === "running";
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-[#0B0A08]">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-[#0D120E]">
       {/* ─── Top bar: exam-conditions chrome (clinical, not warm) ─── */}
       <div
         className={cn(
@@ -537,7 +537,7 @@ export function ReaderExamMode(props: ExamModeProps) {
         {(phase === "running" || phase === "submitted") && (
           <>
             {/* Page toolbar */}
-            <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 border-t border-white/[0.06] bg-[#0B0A08]/90 px-4 py-2 backdrop-blur">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 border-t border-white/[0.06] bg-[#0D120E]/90 px-4 py-2 backdrop-blur">
               <div className="flex items-center gap-1.5">
                 <Button
                   variant="ghost"
@@ -729,7 +729,7 @@ export function ReaderExamMode(props: ExamModeProps) {
 
             {/* Submitted overlay — reveals completion + answer key */}
             {phase === "submitted" && (
-              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0B0A08]/85 backdrop-blur-sm">
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0D120E]/85 backdrop-blur-sm">
                 <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center">
                   <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-emerald-400/10 text-emerald-300">
                     <CheckCircle2 className="size-7" />
